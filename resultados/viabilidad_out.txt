@@ -1,109 +1,93 @@
+
 ======================================================================
-application_train: 307,511 clientes, tasa TARGET = 8.0729%
-installments_payments: 11,591,592 filas, 291,643 clientes
+1. Integridad
+======================================================================
+Filas: 30,000 | IDs duplicados: 0 | NaN totales: 0
+Tasa de default (octubre 2005): 22.12%
+EDUCATION: {0: 14, 1: 10585, 2: 14030, 3: 4917, 4: 123, 5: 280, 6: 51} (documentados 1-4)
+MARRIAGE: {0: 54, 1: 13659, 2: 15964, 3: 323} (documentados 1-3)
+Valores de estado de pago por mes (col = mes, 1 = sep):
+     PAY_1  PAY_2  PAY_3  PAY_4  PAY_5  PAY_6
+ 0  14737  15730  15764  16455  16947  16286
+-1   5686   6050   5938   5687   5539   5740
+ 1   3688     28      4      2      0      0
+-2   2759   3782   4085   4348   4546   4895
+ 2   2667   3927   3819   3159   2626   2766
+ 3    322    326    240    180    178    184
+ 4     76     99     76     69     84     49
+ 5     26     25     21     35     17     13
+ 8     19      1      3      2      1      2
+ 6     11     12     23      5      4     19
+ 7      9     20     27     58     58     46
+Facturas negativas (saldo a favor): 2.18% de cliente-mes
+Facturas = 0: 10.06% de cliente-mes
 
-NaN por columna:
- SK_ID_PREV                   0
-SK_ID_CURR                   0
-NUM_INSTALMENT_VERSION       0
-NUM_INSTALMENT_NUMBER        0
-DAYS_INSTALMENT              0
-DAYS_ENTRY_PAYMENT        2583
-AMT_INSTALMENT               0
-AMT_PAYMENT               2583
-Filas con DAYS_ENTRY_PAYMENT NaN: 2,583; de esas, AMT_PAYMENT NaN: 2,583
-Filas con AMT_INSTALMENT == 0: 269
-Versión 0 (tarjeta de crédito): 3,462,985 filas
+======================================================================
+2. Desfase pago/factura (¿PAY_AMT_k paga BILL_AMT_k o BILL_AMT_{k+1}?)
+======================================================================
+PAY_AMT_k == BILL_AMT_(k+0) y > 0: 2.12% de cliente-mes
+PAY_AMT_k == BILL_AMT_(k+1) y > 0: 14.14% de cliente-mes
 
-Cuotas únicas: 11,026,627
-Cliente-mes (solo train): 8,199,001
+======================================================================
+3. Puntaje A: ratio pagado/facturado
+======================================================================
+Meses por cliente: 5
+% cliente-mes = 100: 34.82% | = 0: 7.41% | intermedio: 57.76%
+Percentiles del puntaje mensual: [0.0, 2.7, 3.9, 9.2, 100.0, 100.0]
+% clientes con sigma = 0: 23.06%; tasa default de esos: 18.82% vs resto 23.11%
+          S_ult   S_media     S_min        mu     sigma
+count  30000.00  30000.00  30000.00  30000.00  30000.00
+mean      40.29     41.03     26.49     -0.45     17.30
+std       44.00     40.08     40.89      8.86     25.42
+min        0.00      0.00      0.00    -30.00      0.00
+5%         0.00      3.53      0.00    -19.33      0.00
+25%        4.47      4.79      0.00     -0.31      0.23
+50%       10.15     19.77      3.62      0.00      3.66
+75%      100.00     83.00     32.76      0.70     28.12
+95%      100.00    100.00    100.00     15.97     79.45
+max      100.00    100.00    100.00     30.00    115.47
 
---- Distribución del puntaje mensual ---
-% cliente-mes con score = 100: 89.16%
-% cliente-mes con score = 0:   3.34%
-count    8199001.00
-mean          91.98
-std           25.78
-min            0.00
-1%             0.00
-5%             1.63
-10%           98.27
-25%          100.00
-50%          100.00
-max          100.00
+AUC univariado (signo según riesgo esperado):
+  S_ult    (-1): 0.5886
+  S_media  (-1): 0.5869
+  S_min    (-1): 0.6461
+  mu       (-1): 0.5085
+  sigma    (+1): 0.5278
+Tasa de default por quintil de S_media (Q1 = más bajo): {'Q1': 0.2997, 'Q2': 0.262, 'Q3': 0.197, 'Q4': 0.1783, 'Q5': 0.169}
+Tasa de default por quintil de sigma (Q1 = más bajo): {'Q1': 0.1882, 'Q2': 0.1608, 'Q3': 0.295, 'Q4': 0.262, 'Q5': 0.2}
 
---- Cobertura ---
-Con algún historial de cuotas: 94.84% (291,640)
-Con >=  6 meses distintos: 89.64% (275,654); tasa TARGET: 8.19%
-Con >= 12 meses distintos: 70.76% (217,600); tasa TARGET: 7.74%
-Con >= 24 meses distintos: 42.27% (129,997); tasa TARGET: 6.92%
-Sin historial: tasa TARGET 5.98%
-n_meses (con historial):
- count    291640.0
-mean         28.1
-std          23.2
-min           1.0
-10%           6.0
-25%          11.0
-50%          21.0
-75%          37.0
-90%          62.0
-max          98.0
+======================================================================
+3. Puntaje B: estado de atraso
+======================================================================
+Meses por cliente: 6
+% cliente-mes = 100: 86.10% | = 0: 1.30% | intermedio: 12.60%
+Percentiles del puntaje mensual: [33.3, 33.3, 100.0, 100.0, 100.0, 100.0]
+% clientes con sigma = 0: 68.29%; tasa default de esos: 13.47% vs resto 40.74%
+          S_ult   S_media     S_min        mu     sigma
+count  30000.00  30000.00  30000.00  30000.00  30000.00
+mean      88.43     90.99     78.18     -0.96     10.73
+std       23.50     18.04     32.38      5.12     17.45
+min        0.00      0.00      0.00    -24.76      0.00
+5%        33.33     44.44     33.33    -10.48      0.00
+25%      100.00     88.89     33.33      0.00      0.00
+50%      100.00    100.00    100.00      0.00      0.00
+75%      100.00    100.00    100.00      0.00     14.91
+95%      100.00    100.00    100.00      5.71     47.14
+max      100.00    100.00    100.00     25.71     80.28
 
-Recencia (último mes con cuota, >=6m):
- count    275654.0
-mean        -10.5
-std          17.2
-min         -93.0
-10%         -32.0
-25%         -12.0
-50%          -2.0
-75%          -1.0
-90%          -1.0
-max          -1.0
+AUC univariado (signo según riesgo esperado):
+  S_ult    (-1): 0.6992
+  S_media  (-1): 0.7280
+  S_min    (-1): 0.7158
+  mu       (-1): 0.5932
+  sigma    (+1): 0.6707
+Tasa de default por quintil de S_media (Q1 = más bajo): {'Q1': 0.5147, 'Q2': 0.2433, 'Q3': 0.1237, 'Q4': 0.1145, 'Q5': 0.1098}
+Tasa de default por quintil de sigma (Q1 = más bajo): {'Q1': 0.1428, 'Q2': 0.142, 'Q3': 0.1193, 'Q4': 0.312, 'Q5': 0.3898}
 
---- Variación entre clientes (>= 6 meses) ---
-% con todos los meses = 100 (sigma = 0, S_min = 100): 44.23%
-% con sigma == 0: 44.20%
-% con S0_6m == 100: 71.76%
-            S0_6m     S_media       S_min          mu       sigma
-count  275654.000  275654.000  275654.000  275654.000  275654.000
-mean       91.953      92.393      51.624      -0.262      18.570
-std        17.666      12.656      48.279       1.859      21.183
-min         0.000       0.000       0.000     -25.714       0.000
-5%         50.332      65.645       0.000      -2.314       0.000
-10%        67.409      76.074       0.000      -0.780       0.000
-25%        94.565      89.744       0.000      -0.045       0.000
-50%       100.000      98.894      64.677       0.000       8.751
-75%       100.000     100.000     100.000       0.002      35.355
-90%       100.000     100.000     100.000       0.344      49.289
-max       100.000     100.000     100.000      25.714     109.545
-
---- ¿Discrimina? (>= 6 meses) ---
-AUC univariado S_ult    (signo -1): 0.5337
-AUC univariado S0_6m    (signo -1): 0.5747
-AUC univariado S_media  (signo -1): 0.5689
-AUC univariado S_min    (signo -1): 0.5414
-AUC univariado mu       (signo -1): 0.5531
-AUC univariado sigma    (signo +1): 0.5649
-
-Tasa TARGET siempre 100%: 6.67% (n=121,935)
-Tasa TARGET algún mes <100: 9.40% (n=153,719)
-
-Tasa TARGET por quintil de S_media (clientes con algún mes < 100):
-                      mean   size
-S_media                          
-(-0.001, 77.816]  0.125293  30744
-(77.816, 88.095]  0.102195  30745
-(88.095, 93.536]  0.095374  30742
-(93.536, 97.143]  0.078811  30757
-(97.143, 100.0]   0.068335  30731
-
-Tasa TARGET por quintil de sigma (clientes con algún mes < 100):
-                       mean   size
-sigma                             
-(-0.001, 19.105]   0.076438  30744
-(19.105, 28.977]   0.079690  30744
-(28.977, 37.576]   0.089842  30743
-(37.576, 47.661]   0.100605  30744
-(47.661, 109.545]  0.123439  30744
+======================================================================
+4. Poder predictivo preliminar (5-fold CV estratificado, semilla 42)
+======================================================================
+Logit (nivel, mu, sigma) con puntaje A: ratio pagado/facturado: AUC 0.5802
+Logit (nivel, mu, sigma) con puntaje B: estado de atraso: AUC 0.7317
+Logit con todas las variables crudas:   AUC 0.7226
+Boosting con todas las variables crudas: AUC 0.7827  (techo)
