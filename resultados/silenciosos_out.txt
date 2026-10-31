@@ -1,0 +1,31 @@
+== 1. Definición de silencioso ==
+Sin atraso (código <= 0)    66.4% de clientes, default 11.7%, 35.2% de los defaults
+Estricto (solo -2 y -1)     17.3% de clientes, default 14.2%, 11.1% de los defaults
+
+== 2. Residualización sobre el atraso (toda la muestra) ==
+Correlación máx. |residuo, atraso|: 3.4e-14
+Atraso (6)                                   logit 0.7329 | boosting 0.7351
+Uso + pago, columnas quitadas (12)           logit 0.6537 | boosting 0.7192
+Uso + pago, residualizados (12)              logit 0.5208 | boosting 0.7113
+Todo (18)                                    logit 0.7495 | boosting 0.7719
+
+== 3. Dentro de los silenciosos ==
+-- sin atraso (n = 19931, defaults = 2334)
+Uso + pago (12)                              logit 0.5704 | boosting 0.6235
+Uso + pago + códigos crudos de PAY (18)      logit 0.5851 | boosting 0.6261
+Lo anterior + límite y demografía (23)       logit 0.6160 | boosting 0.6571
+-- estricto (n = 5195, defaults = 738)
+Uso + pago (12)                              logit 0.6223 | boosting 0.6121
+Uso + pago + códigos crudos de PAY (18)      logit 0.6238 | boosting 0.6278
+Lo anterior + límite y demografía (23)       logit 0.6293 | boosting 0.6413
+
+== 4. ¿El boosting reconstruye el atraso desde los residuos? ==
+Boosting sobre residuos -> Alguna vez atrasado      AUC 0.9850
+Boosting sobre residuos -> Atrasado en septiembre   AUC 0.9786
+Aporte sobre el atraso (boosting):
+  Atraso (6)                 0.7351
+  Atraso + residuos (18)     0.7694
+  Atraso + uso + pago (18)   0.7719
+AUC del boosting sobre residuos dentro de cada grupo:
+  Nunca atrasados        0.5657
+  Alguna vez atrasados   0.6251

@@ -21,9 +21,11 @@ El trabajo tiene dos partes:
 2. **La búsqueda.** Borrar esa dirección (proyectar sobre su complemento ortogonal) y buscar en lo que
    queda una señal de los **defaults silenciosos**: el 35% de los que caen nunca se habían atrasado.
 
-**La pizca:** la segunda parte es una pregunta abierta. Si aparece una dirección que anticipa a los
-silenciosos, es un hallazgo. Si no aparece, el resultado también es fuerte: con estos datos un tercio de
-los defaults no se ve venir, y lo mostramos con geometría.
+**La pizca:** la segunda parte tiene respuesta medida, y no es la que esperábamos. Fuera del atraso no
+hay otra *dirección*: un logit sobre lo que queda no ve nada. Pero sí queda señal *no lineal*, chica:
+entre los silenciosos un boosting llega a AUC 0,62–0,66. Y el camino deja una lección geométrica:
+proyectar sobre el complemento ortogonal borra la dirección para los modelos lineales, no la
+información. Ortogonal es "sin correlación", no "independiente".
 
 El foco es **riesgo, no rentabilidad**: qué información anticipa el default y cuánta se pierde al
 comprimir los datos.
@@ -50,11 +52,12 @@ Cada cliente se representa como un vector de **18 dimensiones**, 3 canales × 6 
 | **2. Varianza contra riesgo** | Ángulo entre la dirección de máxima varianza (PC1) y la de máxima separación (Fisher); AUC al quedarse con k componentes; por qué el ángulo depende del escalado y Fisher no | PCA, autovalores generalizados |
 | **3. Dónde se separan los grupos** | Ángulos principales entre el subespacio de buenos pagadores y el de morosos, contra un nulo al azar | SVD de `V₁ᵀV₂` |
 | **4. Regularización como geometría** | Ridge como filtro sobre los valores singulares; Lasso como selección por esquinas de la bola L1 e inestabilidad con columnas colineales | Ridge, Lasso |
-| **5. Borrar la dirección obvia** | Proyectar sobre el complemento ortogonal del subespacio de atraso y repetir los bloques 2 y 3 sobre lo que queda; foco en los defaults silenciosos | Proyecciones `I − P` |
+| **5. Borrar la dirección obvia** | Residualizar uso y pago sobre el atraso (`I − P` en el espacio de observaciones); mostrar que el logit pierde la señal y el boosting no, porque reconstruye el atraso; la pregunta de los silenciosos se responde dentro de ese grupo, donde el atraso es constante | Proyecciones `I − P`, boosting como contraste |
 | **6. De la dirección a la PD** | Proyección sobre Fisher → probabilidad de default; calibración por deciles | Logística sobre 1 dimensión |
 
-**Conclusión esperada (hipótesis):** tres métodos distintos encuentran la misma dirección de riesgo, el
-atraso. Sin ella queda poca señal, y los defaults silenciosos son casi impredecibles con estos datos.
+**Conclusión (con lo medido hasta ahora):** el riesgo lineal está en una dirección, el atraso, y tres
+métodos la encuentran. Fuera de ella no hay otra dirección; queda señal no lineal chica (+0,034 de AUC
+sobre el atraso). Los defaults silenciosos son poco predecibles, pero no del todo (AUC 0,62–0,66).
 
 ## 4. Lo que ya está medido
 
@@ -88,9 +91,35 @@ binario y sin septiembre.
 | Camino de Lasso | Entran primero las 6 variables de atraso; con ellas solas, AUC 0,72 |
 | Selección de Lasso en 50 bootstraps | Atraso: 90–100%. Uso (casi colineal): 0–22% |
 
-Nota: el bloque 5 todavía no se midió con una proyección. El 0,654 sale de **quitar** las columnas de
-atraso, no de proyectar sobre su complemento ortogonal. No es lo mismo, porque los canales están
-correlacionados.
+**Bloque 5 y defaults silenciosos** (`src/silenciosos.py`, 5-fold CV):
+
+| Qué | Logit | Boosting |
+|---|---|---|
+| Uso + pago, columnas de atraso quitadas | 0,654 | 0,719 |
+| Uso + pago, **residualizados** sobre el atraso | **0,521** | **0,711** |
+| Todo (18) | 0,750 | 0,772 |
+| Silenciosos: uso + pago | 0,570 | 0,624 |
+| Silenciosos: + códigos crudos, límite y demografía | 0,616 | 0,657 |
+
+- El 0,711 **no es señal nueva**: el boosting predice "alguna vez atrasado" desde los residuos con AUC
+  0,985. Reconstruye el atraso.
+- Aporte genuino fuera del atraso: boosting con atraso 0,735 → con atraso + residuos 0,769 (**+0,034**).
+- Por eso la medida limpia para los silenciosos es entrenar dentro del grupo (atraso constante).
+
+**Qué es el código 0** (`src/codigos_pago.py`, meses de mayo a septiembre):
+
+| Código | Resumen anterior en 0 | Pagó el total | Pago mediano / resumen | Default |
+|---|---|---|---|---|
+| −2 | 53% | 95% | 100% | 18,2% |
+| −1 | 15% | 77% | 100% | 16,1% |
+| 0 | 4% | 5% | 4,9% | 16,8% |
+| 2 | 4% | 7% | 4,3% | 56,0% |
+
+El 0 es **crédito rotativo al día**: tenía deuda, pagó el mínimo. Su default es como el de −1 y −2, así que
+tratarlo como "sin atraso" está justificado y el 35% de silenciosos se sostiene. Si se excluye el 0
+(solo −2 y −1), los silenciosos son el 11,1% de los defaults, pero eso mide otra cosa: clientes que nunca
+financiaron deuda. El código 2 paga una fracción parecida al 0 y cae 56%: la diferencia está en el estado,
+no en el monto pagado.
 
 ## 5. Supuestos y limitaciones (escribir en el TP)
 
@@ -102,7 +131,8 @@ correlacionados.
    3.688 veces en septiembre y casi nunca en los otros meses (28, 4, 2, 0, 0). Se reporta la robustez con
    las tres variantes.
 4. **Hay códigos sin documentar:** −2 y 0 en el estado de pago, y algunos valores de educación y estado
-   civil.
+   civil. Los de pago se infieren de los datos (sección 4): −2 sin uso, −1 pagó el total, 0 pagó el mínimo.
+   Es una inferencia, no la definición del banco.
 5. **No es representativo.** Default del 22%, un solo banco, un solo período, selección desconocida.
 6. **El ángulo PC1–Fisher depende del escalado.** Se presenta como resultado: PCA depende de la
    métrica, el AUC de Fisher es invariante a transformaciones lineales invertibles.
@@ -111,11 +141,15 @@ correlacionados.
 
 ## 6. Próximos pasos
 
-1. Bloque 5: proyección sobre el complemento ortogonal del atraso y búsqueda de señal en los silenciosos.
-2. Mejorar la calibración del bloque 6 (isotónica o con validación cruzada).
-3. Notebook único con los 6 bloques y un gráfico por bloque.
-4. Verificar referencias antes de citarlas (Yeh y Lien 2009; bibliografía de PCA y LDA en scoring).
-5. Redactar la consigna formal.
+1. Bloque 6 con contenido de crédito: escala de ratings sobre la proyección de Fisher con PD por grado,
+   curva CAP y Gini, y qué parte de la exposición (límite) queda en los silenciosos.
+2. Mejorar la calibración del bloque 6: probar splines sobre la proyección (el error del decil 9 sugiere
+   que el log-odds no es lineal) antes que isotónica.
+3. Dar una lectura de riesgo al bloque 3 (ángulos principales) o recortarlo; k = 3 es arbitrario.
+4. En el bloque 2, apoyar la conclusión en el AUC por número de componentes, no en el ángulo PC1–Fisher.
+5. Notebook único con los 6 bloques y un gráfico por bloque.
+6. Verificar referencias antes de citarlas (Yeh y Lien 2009; bibliografía de PCA y LDA en scoring).
+7. Redactar la consigna formal.
 
 ## 7. Historia del proyecto
 
