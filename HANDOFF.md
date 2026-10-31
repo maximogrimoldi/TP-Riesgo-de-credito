@@ -3,6 +3,8 @@
 Fecha del resumen: 30/10/2026. Idioma de trabajo: español (Argentina).
 Este documento resume en qué estado estamos para que puedas continuar sin releer la conversación.
 
+> **Actualización 31/10/2026:** la propuesta de opción barrera se descartó. El TP actual está en `PROPUESTA.md`.
+>
 > **Actualización 30/10/2026:** los datos cambiaron a **UCI Default of Credit Card Clients (Taiwán)**.
 > Home Credit se descartó tras el chequeo de viabilidad (historial y etiqueta de productos distintos, señal débil).
 > Las secciones 2, 4.2, 5.1–5.2, 8 y 9 de abajo se refieren a Home Credit y quedan como registro.

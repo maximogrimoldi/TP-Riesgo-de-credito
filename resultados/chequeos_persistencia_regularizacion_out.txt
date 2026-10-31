@@ -1,0 +1,22 @@
+== 1. Persistencia (AUC 5-fold CV) ==
+Solo atraso de septiembre:        0.6981
+Canal atraso (6 vars):            0.7329
+Uso + pago, sin atraso (12 vars): 0.6537
+Todo (18 vars):                   0.7495
+
+== 2. Defaults silenciosos ==
+Nunca atrasados: 66.4% de clientes, default 11.7%, 35.2% de todos los defaults
+AUC dentro de los nunca atrasados (uso + pago): 0.5704
+
+== 3. Ridge y Lasso (test 30%) ==
+C=0.0001  ridge 0.7418 | lasso 0.5000 (0 vars)
+C=0.001   ridge 0.7497 | lasso 0.7244 (6 vars)
+C=0.01    ridge 0.7487 | lasso 0.7460 (14 vars)
+C=0.1     ridge 0.7475 | lasso 0.7481 (17 vars)
+C=1       ridge 0.7473 | lasso 0.7474 (18 vars)
+C=100     ridge 0.7473 | lasso 0.7474 (18 vars)
+Orden de entrada en el camino de Lasso: ['atraso_sep', 'atraso_jul', 'atraso_ago', 'atraso_may', 'atraso_abr', 'atraso_jun', 'uso_ago', 'uso_abr']
+Ridge C=0.001: |peso| en PCs 1..6 = [0.118 0.387 0.098 0.151 0.052 0.023]
+Ridge C=0.01 : |peso| en PCs 1..6 = [0.124 0.426 0.123 0.183 0.065 0.031]
+Ridge C=1    : |peso| en PCs 1..6 = [0.125 0.431 0.127 0.188 0.066 0.032]
+Frecuencia de selección Lasso (C=0,003, 50 bootstraps): {'atraso_abr': '100%', 'atraso_may': '90%', 'atraso_jun': '94%', 'atraso_jul': '98%', 'atraso_ago': '98%', 'atraso_sep': '100%', 'uso_abr': '22%', 'uso_may': '0%', 'uso_jun': '2%', 'uso_jul': '4%', 'uso_ago': '14%', 'uso_sep': '2%', 'pago_abr': '4%', 'pago_may': '0%', 'pago_jun': '0%', 'pago_jul': '0%', 'pago_ago': '0%', 'pago_sep': '0%'}
