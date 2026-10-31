@@ -1,0 +1,109 @@
+======================================================================
+application_train: 307,511 clientes, tasa TARGET = 8.0729%
+installments_payments: 11,591,592 filas, 291,643 clientes
+
+NaN por columna:
+ SK_ID_PREV                   0
+SK_ID_CURR                   0
+NUM_INSTALMENT_VERSION       0
+NUM_INSTALMENT_NUMBER        0
+DAYS_INSTALMENT              0
+DAYS_ENTRY_PAYMENT        2583
+AMT_INSTALMENT               0
+AMT_PAYMENT               2583
+Filas con DAYS_ENTRY_PAYMENT NaN: 2,583; de esas, AMT_PAYMENT NaN: 2,583
+Filas con AMT_INSTALMENT == 0: 269
+Versión 0 (tarjeta de crédito): 3,462,985 filas
+
+Cuotas únicas: 11,026,627
+Cliente-mes (solo train): 8,199,001
+
+--- Distribución del puntaje mensual ---
+% cliente-mes con score = 100: 89.16%
+% cliente-mes con score = 0:   3.34%
+count    8199001.00
+mean          91.98
+std           25.78
+min            0.00
+1%             0.00
+5%             1.63
+10%           98.27
+25%          100.00
+50%          100.00
+max          100.00
+
+--- Cobertura ---
+Con algún historial de cuotas: 94.84% (291,640)
+Con >=  6 meses distintos: 89.64% (275,654); tasa TARGET: 8.19%
+Con >= 12 meses distintos: 70.76% (217,600); tasa TARGET: 7.74%
+Con >= 24 meses distintos: 42.27% (129,997); tasa TARGET: 6.92%
+Sin historial: tasa TARGET 5.98%
+n_meses (con historial):
+ count    291640.0
+mean         28.1
+std          23.2
+min           1.0
+10%           6.0
+25%          11.0
+50%          21.0
+75%          37.0
+90%          62.0
+max          98.0
+
+Recencia (último mes con cuota, >=6m):
+ count    275654.0
+mean        -10.5
+std          17.2
+min         -93.0
+10%         -32.0
+25%         -12.0
+50%          -2.0
+75%          -1.0
+90%          -1.0
+max          -1.0
+
+--- Variación entre clientes (>= 6 meses) ---
+% con todos los meses = 100 (sigma = 0, S_min = 100): 44.23%
+% con sigma == 0: 44.20%
+% con S0_6m == 100: 71.76%
+            S0_6m     S_media       S_min          mu       sigma
+count  275654.000  275654.000  275654.000  275654.000  275654.000
+mean       91.953      92.393      51.624      -0.262      18.570
+std        17.666      12.656      48.279       1.859      21.183
+min         0.000       0.000       0.000     -25.714       0.000
+5%         50.332      65.645       0.000      -2.314       0.000
+10%        67.409      76.074       0.000      -0.780       0.000
+25%        94.565      89.744       0.000      -0.045       0.000
+50%       100.000      98.894      64.677       0.000       8.751
+75%       100.000     100.000     100.000       0.002      35.355
+90%       100.000     100.000     100.000       0.344      49.289
+max       100.000     100.000     100.000      25.714     109.545
+
+--- ¿Discrimina? (>= 6 meses) ---
+AUC univariado S_ult    (signo -1): 0.5337
+AUC univariado S0_6m    (signo -1): 0.5747
+AUC univariado S_media  (signo -1): 0.5689
+AUC univariado S_min    (signo -1): 0.5414
+AUC univariado mu       (signo -1): 0.5531
+AUC univariado sigma    (signo +1): 0.5649
+
+Tasa TARGET siempre 100%: 6.67% (n=121,935)
+Tasa TARGET algún mes <100: 9.40% (n=153,719)
+
+Tasa TARGET por quintil de S_media (clientes con algún mes < 100):
+                      mean   size
+S_media                          
+(-0.001, 77.816]  0.125293  30744
+(77.816, 88.095]  0.102195  30745
+(88.095, 93.536]  0.095374  30742
+(93.536, 97.143]  0.078811  30757
+(97.143, 100.0]   0.068335  30731
+
+Tasa TARGET por quintil de sigma (clientes con algún mes < 100):
+                       mean   size
+sigma                             
+(-0.001, 19.105]   0.076438  30744
+(19.105, 28.977]   0.079690  30744
+(28.977, 37.576]   0.089842  30743
+(37.576, 47.661]   0.100605  30744
+(47.661, 109.545]  0.123439  30744
