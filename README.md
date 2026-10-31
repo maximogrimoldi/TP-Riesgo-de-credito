@@ -1,10 +1,104 @@
 # La mora como opción barrera
 
-TP de Riesgo de Crédito (UdeSA). Modela la probabilidad de default de un cliente como una
-**opción barrera down-and-in** sobre su salud crediticia mensual, con datos de
-[AMEX Default Prediction](https://www.kaggle.com/competitions/amex-default-prediction) (Kaggle).
+TP de Riesgo de Crédito (UdeSA). Modelamos la probabilidad de default de un cliente como el precio
+(sin descuento) de una **opción barrera down-and-in**: su "salud crediticia" mensual camina al azar y el
+default ocurre si toca una barrera antes del vencimiento.
 
-> En reorganización: la estructura del código y las instrucciones para correrlo se agregan a continuación.
-> Los datos de AMEX no se suben al repo (reglas de la competencia).
+**La idea en una línea:** cada cliente camina al azar cerca de un precipicio que no vemos con nitidez.
+La barrera es *borrosa*: no sabemos exactamente dónde está el umbral de quiebre de cada persona.
 
+## Resultado principal
+
+| Modelo (clientes de test, 4 meses) | AUC | PD media vs observada | Error de calibración |
+|---|---|---|---|
+| Logit con el nivel (referencia) | 0,921 | 1,67% vs 1,67% | 0,63 pp |
+| Logit flexible (spline del nivel) | 0,921 | 1,68% vs 1,67% | 0,11 pp |
+| Barrera clásica, σ de cada cliente | 0,840 | 3,40% vs 1,67% | 4,93 pp |
+| **Barrera borrosa** (2 parámetros) | **0,921** | 1,69% vs 1,67% | **0,31 pp** |
+
+- **El AUC igual al del logit es por construcción:** ambos ordenan a los clientes por `P_2`. Lo que distingue a
+  los modelos es la **calibración**: la barrera borrosa mejora al logit lineal en los 10 splits probados (un
+  logit flexible calibra todavía mejor, pero no tiene interpretación ni horizonte).
+- Usa el **movimiento real** de `P_2` (0,037 por mes, medido con un variograma): no inventa volatilidad.
+  La barrera clásica necesita ~5 veces esa volatilidad para ajustar.
+- El **93% de la incertidumbre es dónde está el borde**, no cuánto se mueve el cliente, y lo mismo pasa con
+  otras tres variables como subyacente.
+- Funciona con clientes de poca historia (solo necesita el nivel actual): cubre al 99,5% de los clientes.
+- Calibrada una vez a 4 meses, sigue en escala a 6, 8 y 10 meses; la barrera clásica se desborda. Límite: con
+  estos datos no se puede probar cómo crece el riesgo con el horizonte (la etiqueta es siempre la misma).
+
+El detalle de cada resultado, con figuras, está en [`resultados/resumen.md`](resultados/resumen.md)
+(se genera solo al correr los scripts).
+
+## Estructura
+
+```
+config.py              rutas y supuestos del modelo (todo número que sea una decisión, con su porqué)
+barrera/               librería: funciones reutilizables, sin prints
+  datos.py             carga del panel de AMEX, etiquetas, pesos ×20, split por cliente
+  limpieza.py          reglas de limpieza (se aplican al cargar) y diagnósticos de calidad
+  series.py            nivel, tendencia y volatilidad por cliente; variograma
+  modelos.py           fórmulas de la opción (clásica, digital, borrosa), calibración, logits
+  evaluacion.py        métricas ponderadas y tablas de calibración
+  reporte.py           salida didáctica de los scripts y resumen automático
+  graficos.py          estilo común de las figuras
+analisis/              un script por pregunta, en el orden de la presentación
+  00_preparar_datos.py baja los datos de Kaggle y los convierte a parquet (una sola vez)
+  01_calidad_datos.py  integridad, ruido de AMEX, outliers, faltantes, cobertura: qué se limpia y por qué
+  02_subyacente.py     ¿P_2 sirve como "salud crediticia"?
+  03_movimiento.py     ¿se mueve como un browniano? ¿cuánto por mes?
+  04_barrera_clasica.py  la opción de libro y por qué falla
+  05_barrera_borrosa.py  el modelo del TP
+  06_horizontes.py     calibrar una vez y predecir a 6, 8 y 10 meses
+  07_robustez.py       10 splits y otras variables como subyacente
+tests/                 las fórmulas contra valores conocidos y contra simulación Monte Carlo
+notebooks/presentacion.ipynb  muestra figuras y tablas finales (no recalcula)
+resultados/            figuras/, tablas/, resumenes/ y resumen.md (generados por los scripts)
+datos/                 los datos de AMEX (NO se suben: reglas de la competencia)
+```
+
+Cada script imprime **PREGUNTA → CÓMO → RESULTADO → QUÉ SIGNIFICA**, guarda sus tablas en CSV, su figura en
+PNG y actualiza `resultados/resumen.md`.
+
+## Cómo correrlo
+
+```bash
+pip install -r requirements.txt
+
+# 1. Datos (una sola vez). Requiere cuenta de Kaggle, aceptar las reglas de la competencia en
+#    https://www.kaggle.com/competitions/amex-default-prediction/rules
+#    y el token de la API en ~/.kaggle/ (Kaggle → Settings → API → Create New Token).
+python3 analisis/00_preparar_datos.py     # ~7 GB de descarga; deja datos/train.parquet
+
+# 2. Tests de las fórmulas
+python3 -m pytest tests/ -q
+
+# 3. Análisis, en orden (cada script tarda entre 10 segundos y 3 minutos)
+for s in analisis/0[1-7]_*.py; do python3 "$s"; done
+```
+
+## Limpieza de datos (detalle en `analisis/01_calidad_datos.py`)
+
+- **Se quita** el ruido uniforme que AMEX sumó a las variables (`piso(100·x)/100`): `P_2` tiene 148 niveles de 0,01.
+- **No se recortan** los valores fuera de [0, 1] ni los saltos: son señal (con `P_2` < 0 cae más de la mitad).
+- **Se documentan** dos sesgos: los faltantes no son al azar y los clientes con poca historia caen más.
+
+## Supuestos (detalle en `config.py`)
+
+- **Subyacente:** `P_2`, variable mensual de AMEX (anónima; grupo "pago"), orientada para que alto = sano.
+- **Pesos:** Kaggle conservó el 5% de los clientes que no caen; cada uno pesa 20 para volver a la escala real.
+- **Horizonte:** 4 meses (default en los 120 días posteriores al último resumen).
+- **Validación:** split por cliente 70/30; los parámetros se calibran solo con train.
+- **Volatilidad:** la del variograma de `P_2` en train (no se ajusta a los defaults).
+
+## Referencias
+
+- Merton, R. C. (1974). On the pricing of corporate debt: the risk structure of interest rates. *Journal of Finance* 29(2), 449–470.
+- Black, F. y Cox, J. C. (1976). Valuing corporate securities: some effects of bond indenture provisions. *Journal of Finance* 31, 351–367.
+- Broadie, M., Glasserman, P. y Kou, S. (1997). A continuity correction for discrete barrier options. *Mathematical Finance* 7(4), 325–349.
+- Zhou, C. (1997). A jump-diffusion approach to modeling credit risk and valuing defaultable securities. *Finance and Economics Discussion Series* 1997-15, Federal Reserve Board.
+- de Andrade, F. W. M. y Thomas, L. C. (2007). Structural models in consumer credit. *European Journal of Operational Research* 183, 1569–1581.
+- Bharath, S. y Shumway, T. (2008). Forecasting default with the Merton distance to default model. *Review of Financial Studies* 21(3), 1339–1369.
+
+Datos: [AMEX Default Prediction](https://www.kaggle.com/competitions/amex-default-prediction) (Kaggle, 2022).
 `HANDOFF.md` documenta la idea original y las decisiones previas.

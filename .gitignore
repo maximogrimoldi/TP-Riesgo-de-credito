@@ -1,8 +1,11 @@
-.DS_Store
+# Datos de AMEX: no se suben (reglas de la competencia de Kaggle)
+datos/
+
+# Python
 __pycache__/
 *.pyc
+.pytest_cache/
 .ipynb_checkpoints/
-# CSV originales de Kaggle (ver README para regenerar data/)
-home-credit-default-risk/
-# Derivados regenerables
-resultados/*.csv
+
+# Sistema
+.DS_Store

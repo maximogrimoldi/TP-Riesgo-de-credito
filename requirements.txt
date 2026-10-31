@@ -1,4 +1,10 @@
-pandas>=2.3
 numpy
+pandas>=2.2
 pyarrow
+scipy
 scikit-learn
+matplotlib
+pytest
+kaggle
+ipython
+nbformat

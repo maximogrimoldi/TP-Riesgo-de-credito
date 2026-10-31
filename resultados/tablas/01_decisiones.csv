@@ -1,0 +1,8 @@
+tema,evidencia,decisión
+Ruido de AMEX,"P_2 tiene 4.534.509 valores distintos, pero solo 148 a 2 decimales; la parte fraccionaria es uniforme",Se quita: piso(100·x)/100
+"Fuera de [0, 1]",Con P_2 < 0 cae más de la mitad; con P_2 > 1 casi nadie,Se conservan: son señal
+Faltantes,"Si a veces falta P_2, el default es 3,9% (vs 1,7%)",Se descartan las filas; se documenta el sesgo
+Picos aislados,"0,04% de las filas",Se conservan: los saltos son parte del fenómeno
+Nivel actual,"El último valor ordena mejor (AUC 0,917) que promedios recientes",Se usa el último valor
+Cobertura,"6,1% tiene menos de 6 resúmenes y cae más",Comparaciones con 6+; la barrera borrosa se evalúa también con 1-5
+Deriva,"El P_2 promedio baja 0,0032 por mes",Despreciable frente a la barrera borrosa; se documenta
