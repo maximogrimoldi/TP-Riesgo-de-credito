@@ -41,7 +41,7 @@ r.dato("Default real (pesando ×20 a los que no caen)", np.average(lab.target, w
 cambios = panel.groupby("customer_ID")[config.VARIABLE].diff()
 desvio = panel.groupby("customer_ID")[config.VARIABLE].std().dropna()   # clientes con >= 2 resúmenes
 constantes = desvio.eq(0).mean()
-r.dato("P_2: niveles distintos (sin el ruido de AMEX)", int(x.nunique()))
+r.dato("P_2: resolución sin el ruido de AMEX", "0,01")
 r.dato("P_2: faltantes", x.isna().mean() * 100, 2, "%")
 r.dato("P_2: rango (percentil 1 a 99)", f"{num(np.nanpercentile(x, 1), 2)} a {num(np.nanpercentile(x, 99), 2)}")
 r.dato("Clientes con P_2 constante (σ = 0, entre los de 2+ resúmenes)", constantes * 100, 2, "%")
@@ -80,8 +80,8 @@ graficos.nota(fig, "Fuente: AMEX Default Prediction (Kaggle). Tasas reponderadas
 r.figura(fig, "subyacente", "default por decil de P_2 y trayectorias típicas")
 
 r.conclusion(
-    f"P_2 toma {num(int(x.nunique()))} niveles de 0,01 (ya sin el ruido de AMEX): frente a un movimiento mensual "
-    "de casi 0,04 se puede tratar como continua. Casi no tiene faltantes y se mueve todos los meses: "
+    "Sin el ruido de AMEX, P_2 tiene una resolución de 0,01: frente a un movimiento mensual de casi 0,04 se "
+    "puede tratar como continua. Casi no tiene faltantes y se mueve todos los meses: "
     "prácticamente ningún cliente la tiene constante. Es lo que faltaba en los datos de pagos sí/no.",
     f"Sola, ordena muy bien el riesgo (AUC {num(auc, 2)}): el default real cae de forma monótona a lo largo de los deciles.",
     "Conclusión: P_2 puede jugar el papel del 'precio' de la opción, la salud crediticia del cliente. "

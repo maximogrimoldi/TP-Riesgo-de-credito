@@ -6,7 +6,7 @@ from sklearn.metrics import roc_auc_score
 import config
 
 
-def resumen_por_cliente(panel, col=config.VARIABLE, hasta=None):
+def resumen_por_cliente(panel, col=config.VARIABLE, hasta=None, tiempo="resumen"):
     """Una fila por cliente con los insumos de la opción.
 
     S0     nivel actual (último valor observado)
@@ -16,6 +16,8 @@ def resumen_por_cliente(panel, col=config.VARIABLE, hasta=None):
     fecha  fecha del último resumen usado ("hoy" para ese cliente)
 
     hasta: si se indica, usa solo los primeros `hasta` resúmenes (para mirar el pasado).
+    tiempo: "resumen" cuenta un mes por resumen (lo que usa el modelo); "calendario" usa los días reales
+            entre resúmenes (tendencia por mes calendario y varianza de los cambios por mes transcurrido).
     Clientes con menos de MIN_RESUMENES quedan afuera.
     """
     d = panel[["customer_ID", "S_2", "t", col]]
@@ -27,12 +29,20 @@ def resumen_por_cliente(panel, col=config.VARIABLE, hasta=None):
 
     g = d.groupby("customer_ID")
     x = d[col].astype(float)
-    tiempo = g.cumcount().astype(float)
-    tc = tiempo - tiempo.groupby(d.customer_ID).transform("mean")
+    dx = x.groupby(d.customer_ID).diff()
+    if tiempo == "calendario":
+        meses = (d.S_2 - g.S_2.transform("min")).dt.days / config.DIAS_POR_MES
+        dt = meses.groupby(d.customer_ID).diff()
+        ok = dt > 0.2                      # evita dividir por intervalos ínfimos
+        s2 = ((dx[ok] ** 2) / dt[ok]).groupby(d.customer_ID[ok]).mean()
+    else:
+        meses = g.cumcount().astype(float)
+        s2 = dx.groupby(d.customer_ID).var()
+    tc = meses - meses.groupby(d.customer_ID).transform("mean")
     return pd.DataFrame({
         "S0": g[col].last().astype(float),
         "mu": (tc * x).groupby(d.customer_ID).sum() / (tc ** 2).groupby(d.customer_ID).sum(),
-        "s2": x.groupby(d.customer_ID).diff().groupby(d.customer_ID).var(),
+        "s2": s2,
         "n": g.size(),
         "fecha": g.S_2.last(),
     })

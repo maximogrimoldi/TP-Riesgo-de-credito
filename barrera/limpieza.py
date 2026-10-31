@@ -1,12 +1,13 @@
 """Limpieza y diagnóstico de calidad de los datos.
 
 Reglas que se APLICAN (en datos.cargar_panel):
-  1. Quitar el ruido uniforme que AMEX sumó a las variables: x_limpio = piso(100·x)/100.
-     Evidencia: debajo del ruido, P_2 toma solo ~150 valores en saltos de 0,01.
-     Es la misma limpieza que usaron las soluciones ganadoras de la competencia.
+  1. Quitar el ruido Uniforme(0; 0,01) que AMEX sumó a todas las variables: x_limpio = piso(100·x)/100.
+     Evidencia: en las variables que en realidad son enteras (R_2, R_4, D_92) el 100% de los valores cae en
+     [k, k + 0,01). En P_2, los valores apenas mayores a 1 eran el tope (1,00) más ruido.
+     Es la misma limpieza que usaron las soluciones ganadoras de la competencia. Costo: resolución de 0,01.
 
 Reglas que se DECIDIERON NO aplicar (con su evidencia en analisis/01_calidad_datos.py):
-  - Valores de P_2 fuera de [0, 1]: no son errores; son los clientes de más y menos riesgo.
+  - Valores de P_2 menores a 0: no son errores (el ruido solo suma); son los clientes de más riesgo.
   - Picos aislados / saltos: son raros y son parte del fenómeno (colas pesadas), no ruido a borrar.
   - Suavizar el nivel actual: el último valor ordena mejor que promedios o medianas recientes.
   - Medir el tiempo en días reales en vez de contar resúmenes: no cambia los resultados.
@@ -21,8 +22,12 @@ import config
 
 # ── Reglas aplicadas ───────────────────────────────────────────────────────────
 def quitar_ruido_amex(x):
-    """AMEX sumó ruido Uniforme(0; 0,01) a cada valor. El piso a 2 decimales recupera el valor original."""
-    return np.floor(x * 100) / 100
+    """AMEX sumó ruido Uniforme(0; 0,01) a cada valor. El piso a 2 decimales recupera el valor original.
+
+    Se calcula en float64: en float32, 1,0099999·100 redondea a 101 y el piso daría 1,01 en vez de 1,00.
+    """
+    return np.floor(np.asarray(x, dtype="float64") * 100) / 100 if not hasattr(x, "astype") \
+        else np.floor(x.astype("float64") * 100) / 100
 
 
 def limpiar(panel, columnas):
@@ -34,7 +39,8 @@ def limpiar(panel, columnas):
 
 # ── Diagnósticos (para documentar cada decisión) ──────────────────────────────
 def _tasa(q):
-    return np.average(q.target, weights=q.w) * 100
+    """Tasa de default real (ponderada). Grupo vacío → NaN, en lugar de dividir por cero."""
+    return np.average(q.target, weights=q.w) * 100 if len(q) else np.nan
 
 
 def integridad(panel, etiquetas):
@@ -50,14 +56,30 @@ def integridad(panel, etiquetas):
     })
 
 
-def ruido_amex(x_crudo):
+def firma_ruido(panel_crudo, enteras=("R_2", "R_4", "D_92")):
+    """En variables que en realidad son enteras, el ruido deja una firma: todo valor cae en [k, k + 0,01)."""
+    filas = {}
+    for c in enteras:
+        x = panel_crudo[c].dropna()
+        frac = x - np.floor(x)
+        filas[c] = {"valores enteros distintos": int(np.floor(x).nunique()),
+                    "% de valores en [k, k + 0,01)": (frac < 0.01).mean() * 100,
+                    "parte decimal máxima": float(frac.max())}
+    t = pd.DataFrame(filas).T
+    t.index.name = "variable entera"
+    return t
+
+
+def ruido_en_p2(x_crudo):
     x = x_crudo.dropna()
-    frac = (x * 100) % 1
+    limpio = quitar_ruido_amex(x)
     return pd.Series({
-        "Valores distintos (crudo)": int(x.nunique()),
-        "Valores distintos a 2 decimales": int(np.floor(x * 100).nunique()),
-        "Parte fraccionaria de 100·x: media (uniforme = 0,5)": frac.mean(),
-        "Parte fraccionaria de 100·x: desvío (uniforme = 0,289)": frac.std(),
+        "Filas con P_2 crudo > 1 (%)": (x > 1).mean() * 100,
+        "Máximo crudo": float(x.max()),
+        "Filas con P_2 limpio > 1 (%)": (limpio > 1.0001).mean() * 100,
+        "Máximo limpio": float(limpio.max()),
+        "Filas en el tope (P_2 limpio = 1) (%)": (limpio > 0.9999).mean() * 100,
+        "Mínimo (el ruido solo suma: los negativos son reales)": float(x.min()),
     })
 
 
@@ -72,7 +94,9 @@ def faltantes(panel, etiquetas, col=config.VARIABLE):
 
 def rangos(panel, etiquetas, col=config.VARIABLE):
     ult = panel.groupby("customer_ID")[col].last().to_frame("x").join(etiquetas).dropna(subset=["x"])
-    cortes = [(-np.inf, 0, "menor a 0"), (0, 0.1, "0 a 0,1"), (0.1, 0.9, "0,1 a 0,9"), (0.9, 1, "0,9 a 1"), (1, np.inf, "mayor a 1")]
+    tope = 0.9999   # P_2 limpio = 1,00 (máximo de la escala)
+    cortes = [(-np.inf, 0, "menor a 0"), (0, 0.1, "0 a 0,1"), (0.1, 0.9, "0,1 a 0,9"),
+              (0.9, tope, "0,9 a 0,99"), (tope, np.inf, "1 (tope)")]
     filas = {nombre: {"clientes": int(((ult.x >= a) & (ult.x < b)).sum()),
                       "default real %": _tasa(ult[(ult.x >= a) & (ult.x < b)])} for a, b, nombre in cortes}
     t = pd.DataFrame(filas).T
@@ -112,6 +136,30 @@ def cobertura(panel, etiquetas, col=config.VARIABLE):
     t = pd.DataFrame({nombre: {"clientes": int(m.sum()), "% de clientes": m.mean() * 100,
                                "default real %": _tasa(etiquetas[m.values])} for nombre, m in grupos}).T
     t.index.name = "historia disponible"
+    return t
+
+
+def espaciado(panel, etiquetas, train_ids, col=config.VARIABLE):
+    """¿Importa que los resúmenes no sean exactamente mensuales?
+
+    Compara tendencia y volatilidad medidas por número de resumen (lo que usa el modelo) contra medidas
+    en meses calendario. Se evalúa con los dos modelos que usan tendencia y volatilidad.
+    """
+    from barrera import datos, evaluacion, modelos, series
+    fin = datos.fecha_final(panel)
+    filas = {}
+    for tiempo in ("resumen", "calendario"):
+        c = series.preparar_clientes(series.resumen_por_cliente(panel, col, tiempo=tiempo), etiquetas, fin, train_ids)
+        tr, te = c[c.train], c[~c.train]
+        tr.attrs = c.attrs
+        t, _ = evaluacion.comparar([modelos.Logit(["S0", "mu", "sig"], nombre="logit"),
+                                    modelos.barrera_clasica("individual")], tr, te)
+        filas[f"por {tiempo}"] = {"AUC logit (nivel, tendencia, volatilidad)": t.iloc[0]["AUC"],
+                                  "AUC barrera clásica (σ individual)": t.iloc[1]["AUC"],
+                                  "error calib. barrera clásica (pp)": t.iloc[1]["Error calibración pp"],
+                                  "volatilidad típica": c.attrs["sigma_tipica"]}
+    t = pd.DataFrame(filas).T
+    t.index.name = "tiempo medido"
     return t
 
 

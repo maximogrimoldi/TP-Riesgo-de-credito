@@ -22,18 +22,30 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 | Intervalos entre resúmenes < 20 días (%) | 13,65 |
 
 
-**2. Ruido agregado por AMEX a P_2**
+**2a. Ruido de AMEX: en variables enteras, todo valor cae en [k, k + 0,01)**
+
+
+| variable entera | valores enteros distintos | % de valores en [k, k + 0,01) | parte decimal máxima |
+|---|---|---|---|
+| R_2 | 2 | 100 | 0,0100 |
+| R_4 | 2 | 100 | 0,0100 |
+| D_92 | 3 | 100 | 0,0100 |
+
+
+**2b. Ruido en P_2: los valores 'mayores a 1' eran el tope + ruido**
 
 
 |  | valor |
 |---|---|
-| Valores distintos (crudo) | 4.534.509 |
-| Valores distintos a 2 decimales | 148 |
-| Parte fraccionaria de 100·x: media (uniforme = 0,5) | 0,500 |
-| Parte fraccionaria de 100·x: desvío (uniforme = 0,289) | 0,289 |
+| Filas con P_2 crudo > 1 (%) | 2,5984 |
+| Máximo crudo | 1,0100 |
+| Filas con P_2 limpio > 1 (%) | 0 |
+| Máximo limpio | 1 |
+| Filas en el tope (P_2 limpio = 1) (%) | 2,5984 |
+| Mínimo (el ruido solo suma: los negativos son reales) | -0,4590 |
 
 
-**3. Valores fuera de [0, 1]: ¿errores o señal?**
+**3. Valores extremos de P_2 (ya limpia): ¿errores o señal?**
 
 
 | último P_2 | clientes | default real % |
@@ -41,8 +53,8 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 | menor a 0 | 9.441 | 54,181 |
 | 0 a 0,1 | 9.201 | 36,614 |
 | 0,1 a 0,9 | 356.823 | 1,924 |
-| 0,9 a 1 | 68.928 | 0,022 |
-| mayor a 1 | 12.086 | 0,010 |
+| 0,9 a 0,99 | 68.928 | 0,022 |
+| 1 (tope) | 12.086 | 0,010 |
 
 
 **4. Faltantes de P_2: ¿son al azar?**
@@ -70,12 +82,21 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 | nivel actual medido como | AUC |
 |---|---|
 | último valor | 0,9167 |
-| promedio últimos 3 | 0,9133 |
+| promedio últimos 3 | 0,9134 |
 | mediana últimos 3 | 0,9113 |
 | promedio exponencial (α = 0,6) | 0,9156 |
 
 
-**7. Cobertura: historia disponible por cliente**
+**7. Resúmenes no exactamente mensuales: ¿importa? (clientes de test)**
+
+
+| tiempo medido | AUC logit (nivel, tendencia, volatilidad) | AUC barrera clásica (σ individual) | error calib. barrera clásica (pp) | volatilidad típica |
+|---|---|---|---|---|
+| por resumen | 0,9206 | 0,8402 | 4,9318 | 0,0350 |
+| por calendario | 0,9206 | 0,8414 | 4,9345 | 0,0344 |
+
+
+**8. Cobertura: historia disponible por cliente**
 
 
 | historia disponible | clientes | % de clientes | default real % |
@@ -85,18 +106,19 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 | 6 a 12 resúmenes | 47.314 | 10,31 | 3,75 |
 | 13 resúmenes | 381.099 | 83,04 | 1,47 |
 
-- 8. Deriva: cambio del P_2 promedio de la población por mes: **-0,0032**
+- 9. Deriva: cambio del P_2 promedio de la población por mes: **-0,0032**
 
 **Resumen de decisiones**
 
 
 | tema | evidencia | decisión |
 |---|---|---|
-| Ruido de AMEX | P_2 tiene 4.534.509 valores distintos, pero solo 148 a 2 decimales; la parte fraccionaria es uniforme | Se quita: piso(100·x)/100 |
-| Fuera de [0, 1] | Con P_2 < 0 cae más de la mitad; con P_2 > 1 casi nadie | Se conservan: son señal |
+| Ruido de AMEX | En R_2, R_4, D_92 el 100% de los valores cae en [k, k + 0,01); en P_2, el 2,6% de las filas superaba 1 solo por ruido | Se quita: piso(100·x)/100 (resolución 0,01) |
+| Valores negativos | Con P_2 < 0 cae el 54%; el ruido solo suma | Se conservan: son señal |
 | Faltantes | Si a veces falta P_2, el default es 3,9% (vs 1,7%) | Se descartan las filas; se documenta el sesgo |
 | Picos aislados | 0,04% de las filas | Se conservan: los saltos son parte del fenómeno |
 | Nivel actual | El último valor ordena mejor (AUC 0,917) que promedios recientes | Se usa el último valor |
+| Espaciado irregular | Medir en meses calendario cambia el AUC de la barrera clásica en 0,0012 | Se cuenta un mes por resumen (más simple, mismo resultado) |
 | Cobertura | 6,1% tiene menos de 6 resúmenes y cae más | Comparaciones con 6+; la barrera borrosa se evalúa también con 1-5 |
 | Deriva | El P_2 promedio baja 0,0032 por mes | Despreciable frente a la barrera borrosa; se documenta |
 
@@ -107,8 +129,9 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 **Qué significa.**
 
 - Los datos están íntegros: sin duplicados, todas las etiquetas tienen historia y todos los clientes terminan en marzo de 2018.
-- AMEX le sumó ruido a P_2: los 4.534.509 'valores distintos' son en realidad 148 niveles de 0,01. Lo quitamos. Igual, frente a un movimiento mensual de 0,037, P_2 se puede tratar como continua.
-- Los valores extremos y los saltos NO se limpian: son justamente los clientes y los eventos que importan para el riesgo. Recortarlos sería borrar la señal.
+- AMEX sumó ruido Uniforme(0; 0,01) a todas las variables: en las que son enteras se ve sin ambigüedad. En P_2 producía valores apenas mayores a 1 (2,6% de las filas) que eran el tope de la escala. Lo quitamos; el costo es una resolución de 0,01, chica frente a un movimiento mensual de 0,037.
+- Los valores negativos y los saltos NO se limpian: son justamente los clientes y los eventos que importan para el riesgo. Recortarlos sería borrar la señal.
+- Que los resúmenes no sean exactamente mensuales no importa: medir en días reales cambia el AUC en 0,0012.
 - Dos sesgos a declarar: los faltantes no son al azar y los clientes con poca historia caen más. Por eso la barrera borrosa también se evalúa sobre ellos.
 
 ---
@@ -125,7 +148,7 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 - Días entre resúmenes (mediana): **31**
 - Default en el archivo (submuestreado por Kaggle): **25,9%**
 - Default real (pesando ×20 a los que no caen): **1,72%**
-- P_2: niveles distintos (sin el ruido de AMEX): **148**
+- P_2: resolución sin el ruido de AMEX: **0,01**
 - P_2: faltantes: **0,83%**
 - P_2: rango (percentil 1 a 99): **0 a 1**
 - Clientes con P_2 constante (σ = 0, entre los de 2+ resúmenes): **0,97%**
@@ -154,7 +177,7 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 
 **Qué significa.**
 
-- P_2 toma 148 niveles de 0,01 (ya sin el ruido de AMEX): frente a un movimiento mensual de casi 0,04 se puede tratar como continua. Casi no tiene faltantes y se mueve todos los meses: prácticamente ningún cliente la tiene constante. Es lo que faltaba en los datos de pagos sí/no.
+- Sin el ruido de AMEX, P_2 tiene una resolución de 0,01: frente a un movimiento mensual de casi 0,04 se puede tratar como continua. Casi no tiene faltantes y se mueve todos los meses: prácticamente ningún cliente la tiene constante. Es lo que faltaba en los datos de pagos sí/no.
 - Sola, ordena muy bien el riesgo (AUC 0,92): el default real cae de forma monótona a lo largo de los deciles.
 - Conclusión: P_2 puede jugar el papel del 'precio' de la opción, la salud crediticia del cliente. Limitación: es anónima; AMEX solo dice que pertenece al grupo de variables de pago.
 
@@ -181,7 +204,7 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 | 6 | 0,01018 | 0,01006 | 4,29927 |
 | 7 | 0,01155 | 0,01146 | 4,87437 |
 | 8 | 0,01290 | 0,01285 | 5,44693 |
-| 9 | 0,01422 | 0,01425 | 6,00252 |
+| 9 | 0,01422 | 0,01425 | 6,00253 |
 | 10 | 0,01557 | 0,01565 | 6,57204 |
 | 11 | 0,01692 | 0,01704 | 7,14121 |
 | 12 | 0,01846 | 0,01844 | 7,79199 |
@@ -270,7 +293,7 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 |  | AUC | logloss | PD media predicha % | Default observado % | Error calibración pp |
 |---|---|---|---|---|---|
 | Logit (solo nivel) | 0,921 | 0,059 | 1,670 | 1,665 | 0,632 |
-| Logit flexible (spline del nivel) | 0,921 | 0,058 | 1,677 | 1,665 | 0,108 |
+| Logit flexible (spline del nivel) | 0,921 | 0,058 | 1,677 | 1,665 | 0,107 |
 | Barrera clásica (σ común) | 0,919 | 0,059 | 1,672 | 1,665 | 0,378 |
 | Barrera borrosa | 0,921 | 0,058 | 1,694 | 1,665 | 0,309 |
 | Barrera borrosa + tendencia | 0,920 | 0,058 | 1,687 | 1,665 | 0,307 |
@@ -396,7 +419,7 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 | AUC barrera clásica | 0,9195 | 0,0008 | 0,9178 | 0,9202 |
 | error calib. borrosa (pp) | 0,2706 | 0,0802 | 0,1650 | 0,4355 |
 | error calib. logit (pp) | 0,6735 | 0,0701 | 0,5450 | 0,7806 |
-| error calib. spline (pp) | 0,0894 | 0,0597 | 0,0201 | 0,1854 |
+| error calib. spline (pp) | 0,0894 | 0,0598 | 0,0201 | 0,1854 |
 | s_diff | 0,0374 | 0,0000 | 0,0373 | 0,0374 |
 | s_link | 0,2782 | 0,0037 | 0,2734 | 0,2833 |
 | B0 | -0,1023 | 0,0065 | -0,1125 | -0,0931 |
@@ -408,7 +431,7 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 
 | subyacente | AUC (logit = borrosa) | AUC barrera clásica | error calib. borrosa (pp) | error calib. logit (pp) | error calib. spline (pp) | s_diff | s_link | B0 | parte umbral % |
 |---|---|---|---|---|---|---|---|---|---|
-| P_2 | 0,921 | 0,919 | 0,309 | 0,632 | 0,108 | 0,037 | 0,275 | -0,095 | 93,118 |
+| P_2 | 0,921 | 0,919 | 0,309 | 0,632 | 0,107 | 0,037 | 0,275 | -0,095 | 93,118 |
 | D_48 | 0,884 | 0,874 | 0,382 | 0,267 | 0,344 | 0,052 | 0,478 | -1,581 | 95,425 |
 | D_61 | 0,860 | 0,843 | 0,497 | 0,422 | 0,430 | 0,072 | 0,541 | -1,797 | 93,386 |
 | B_9 | 0,832 | 0,830 | 0,888 | 1,129 | 0,509 | 0,051 | 0,626 | -1,647 | 97,460 |

@@ -30,16 +30,17 @@ def bajar(archivo):
                     "-f", archivo, "-p", str(config.DATOS)], check=True)
 
 
-def convertir():
-    print(f"  Convirtiendo {config.CSV_ORIGINAL.name} → {config.PANEL.name} (tarda unos minutos)…")
+def convertir(origen=config.CSV_ORIGINAL, destino=config.PANEL, tamanio_parte=500_000):
+    """CSV (o .zip con un CSV) → parquet float32, de a partes para no agotar la memoria."""
+    print(f"  Convirtiendo {Path(origen).name} → {Path(destino).name} (tarda unos minutos)…")
     writer, n = None, 0
-    for parte in pd.read_csv(config.CSV_ORIGINAL, chunksize=500_000, dtype={c: "string" for c in TEXTO}):
+    for parte in pd.read_csv(origen, chunksize=tamanio_parte, dtype={c: "string" for c in TEXTO}):
         num = [c for c in parte.columns if c not in TEXTO]
         parte[num] = parte[num].astype("float32")
         parte["S_2"] = pd.to_datetime(parte["S_2"])
         tabla = pa.Table.from_pandas(parte, preserve_index=False)
         if writer is None:
-            writer = pq.ParquetWriter(config.PANEL, tabla.schema, compression="zstd")
+            writer = pq.ParquetWriter(destino, tabla.schema, compression="zstd")
         writer.write_table(tabla.cast(writer.schema))
         n += len(parte)
         print(f"    {n:,} filas".replace(",", "."), flush=True)

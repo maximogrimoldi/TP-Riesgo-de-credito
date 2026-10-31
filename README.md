@@ -79,8 +79,12 @@ for s in analisis/0[1-7]_*.py; do python3 "$s"; done
 
 ## Limpieza de datos (detalle en `analisis/01_calidad_datos.py`)
 
-- **Se quita** el ruido uniforme que AMEX sumó a las variables (`piso(100·x)/100`): `P_2` tiene 148 niveles de 0,01.
-- **No se recortan** los valores fuera de [0, 1] ni los saltos: son señal (con `P_2` < 0 cae más de la mitad).
+- **Se quita** el ruido Uniforme(0; 0,01) que AMEX sumó a todas las variables (`piso(100·x)/100`). Evidencia: en
+  las variables que en realidad son enteras, el 100% de los valores cae en [k, k + 0,01); en `P_2`, los valores
+  "mayores a 1" (2,6% de las filas) eran el tope de la escala más ruido. Costo: resolución de 0,01.
+- **No se recortan** los valores negativos ni los saltos: son señal (con `P_2` < 0 cae más de la mitad).
+- **No hace falta** medir el tiempo en días reales: los resúmenes no son exactamente mensuales, pero cambia el AUC
+  en el cuarto decimal.
 - **Se documentan** dos sesgos: los faltantes no son al azar y los clientes con poca historia caen más.
 
 ## Supuestos (detalle en `config.py`)
