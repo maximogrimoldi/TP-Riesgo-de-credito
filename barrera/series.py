@@ -97,3 +97,39 @@ def difusion(vario):
     v = vario[vario.h >= 2]
     pendiente, ordenada = np.polyfit(v.h, v.varianza, 1)
     return float(np.sqrt(pendiente)), float(ordenada)
+
+
+def cambio_reciente(panel, meses=3, col=config.VARIABLE):
+    """Cambio de la variable en los últimos `meses` resúmenes: último valor − valor `meses` resúmenes antes.
+
+    Solo clientes con al menos meses + 1 resúmenes con dato (el resto queda en NaN y se descarta).
+    """
+    d = panel.dropna(subset=[col]).groupby("customer_ID").tail(meses + 1)
+    c = d.groupby("customer_ID")[col].agg(["first", "last", "count"])
+    return (c["last"] - c["first"]).where(c["count"] == meses + 1).dropna()
+
+
+def movimiento_por_nivel(panel, ids, cortes, col=config.VARIABLE):
+    """¿Cuánto se mueve la variable según dónde está? Clientes de 13 resúmenes completos.
+
+    Para cada tramo del nivel de partida X(t):
+      cambio medio a 1 mes   E[X(t+1) − X(t)]  (≠ 0 indica tendencia o vuelta a la media en ese tramo)
+      σ mensual              √((Var[cambio a 3 meses] − Var[cambio a 1 mes]) / 2): la pendiente del
+                             variograma entre h = 1 y h = 3, que descuenta el ruido de medición igual que
+                             el script 03 (el ruido aparece en las dos varianzas y se cancela).
+    """
+    d = panel[panel.customer_ID.isin(ids)]
+    X = d[col].values.reshape(-1, config.RESUMENES_COMPLETOS)
+    nivel = X[:, :-3].ravel()                       # mismo punto de partida para h = 1 y h = 3
+    d1 = (X[:, 1:-2] - X[:, :-3]).ravel()
+    d3 = (X[:, 3:] - X[:, :-3]).ravel()
+    tramo = pd.cut(nivel, cortes, right=False)
+    g = pd.DataFrame({"tramo": tramo, "d1": d1, "d3": d3}).groupby("tramo", observed=True)
+    t = pd.DataFrame({
+        "filas": g.size(),
+        "cambio medio a 1 mes": g.d1.mean(),
+        "σ mensual": np.sqrt(np.maximum(g.d3.var() - g.d1.var(), 0) / 2),
+    })
+    t.index = [f"{i.left:g} a {i.right:g}".replace(".", ",") for i in t.index]
+    t.index.name = "nivel de P_2 al partir"
+    return t

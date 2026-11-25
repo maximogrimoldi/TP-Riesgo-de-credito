@@ -76,7 +76,7 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 | Clientes con al menos un pico % | 0,411 |
 
 
-**6. ¿Cómo medir el nivel actual? (AUC, todos los clientes)**
+**6. ¿Cómo medir el nivel actual? (AUC, clientes de train)**
 
 
 | nivel actual medido como | AUC |
@@ -140,7 +140,7 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 
 **Pregunta.** Para usar una opción necesitamos un 'precio' de cada persona: una variable mensual, continua, que se mueva y que esté relacionada con el default. ¿P_2 cumple?
 
-**Cómo.** Miramos la estructura del panel de AMEX (resúmenes mensuales por cliente) y, para P_2, si es continua, si se mueve mes a mes y cuánto separa a los que caen de los que no.
+**Cómo.** Miramos la estructura del panel de AMEX (resúmenes mensuales por cliente) y, para P_2, si es continua, si se mueve mes a mes y cuánto separa a los que caen de los que no. Después, si además del nivel importa la tendencia: a igual nivel, ¿caen más los que vienen bajando?
 
 - Clientes: **458.913**
 - Resúmenes mensuales (filas): **5.531.451**
@@ -171,14 +171,38 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 | 9 | 0,890 | 0,940 | 0,025 |
 | 10 | 0,950 | 1 | 0,015 |
 
+- Clientes con 6+ resúmenes: **428.413**
+- Tendencia mediana (por mes), cayeron / no cayeron: **-0,0071 / 0,0008**
+
+**A igual nivel: default real según el rumbo de los últimos 3 meses (bajó/subió más de 0,05; AUC > 0,5 = bajar predice default)**
+
+
+| decil de nivel | default real % | bajó % | estable % | subió % | AUC del cambio en 3 meses | AUC de la tendencia (13 meses) |
+|---|---|---|---|---|---|---|
+| 1 | 25,222 | 33,982 | 18,727 | 19,045 | 0,620 | 0,663 |
+| 2 | 9,107 | 11,279 | 8,497 | 7,734 | 0,550 | 0,591 |
+| 3 | 4,514 | 5,093 | 4,459 | 3,935 | 0,535 | 0,558 |
+| 4 | 1,998 | 1,988 | 1,998 | 2,011 | 0,509 | 0,522 |
+| 5 | 0,744 | 0,832 | 0,696 | 0,873 | 0,505 | 0,498 |
+| 6 | 0,250 | 0,250 | 0,227 | 0,367 | 0,476 | 0,451 |
+| 7 | 0,095 | 0,072 | 0,092 | 0,133 | 0,463 | 0,432 |
+| 8 | 0,040 | 0,033 | 0,037 | 0,059 | 0,457 | 0,418 |
+| 9 | 0,026 | 0,022 | 0,022 | 0,047 | 0,468 | 0,391 |
+| 10 | 0,015 | 0,015 | 0,014 | 0,017 | 0,478 | 0,429 |
+
+- Decil 1: default de los que bajaron ÷ los que subieron: **1,8 veces**
 
 ![default por decil de P_2 y trayectorias típicas](figuras/02_subyacente.png)
+
+
+![default por decil de nivel según el rumbo reciente](figuras/02_tendencia.png)
 
 
 **Qué significa.**
 
 - Sin el ruido de AMEX, P_2 tiene una resolución de 0,01: frente a un movimiento mensual de casi 0,04 se puede tratar como continua. Casi no tiene faltantes y se mueve todos los meses: prácticamente ningún cliente la tiene constante. Es lo que faltaba en los datos de pagos sí/no.
 - Sola, ordena muy bien el riesgo (AUC 0,92): el default real cae de forma monótona a lo largo de los deciles.
+- La tendencia importa, pero solo cerca del borde. En el peor decil de nivel, los que bajaron más de 0,05 en 3 meses caen 1,8 veces más que los que subieron (34% contra 19%), y el efecto se apaga hasta el decil 3. Del decil 4 en adelante no hay diferencia, y en los deciles altos hasta se invierte levemente (con tasas de default de décimas de punto). El nivel separa muchísimo más (de 25% a 0,015%), así que en el total la tendencia agrega poco y el modelo usa solo el nivel (script 05). Lo que queda sin usar está en los clientes más riesgosos.
 - Conclusión: P_2 puede jugar el papel del 'precio' de la opción, la salud crediticia del cliente. Limitación: es anónima; AMEX solo dice que pertenece al grupo de variables de pago.
 
 ---
@@ -187,7 +211,7 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 
 **Pregunta.** La opción supone que la salud crediticia camina al azar (browniano). ¿Es razonable para P_2? ¿Y de qué tamaño es el paso típico por mes (la volatilidad)?
 
-**Cómo.** Variograma: medimos cuánto cambia P_2 en 1, 2, …, 12 meses. En un browniano la varianza del cambio crece en línea recta con el tiempo, y la pendiente es la volatilidad² por mes. Solo clientes de train con los 13 resúmenes completos.
+**Cómo.** Variograma: medimos cuánto cambia P_2 en 1, 2, …, 12 meses. En un browniano la varianza del cambio crece en línea recta con el tiempo, y la pendiente es la volatilidad² por mes. Solo clientes de train con los 13 resúmenes completos. Al final, si el paso es el mismo en todos los niveles de P_2 (el modelo usa una sola volatilidad para todos).
 
 - Clientes usados (train, 13 resúmenes): **266.672**
 
@@ -216,7 +240,31 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 - Cambios de más de 3 desvíos (normal = 0,27%): **2,24%**
 - Correlación entre un cambio y el siguiente: **-0,100**
 
+**Movimiento de P_2 según el nivel del que parte**
+
+
+| nivel de P_2 al partir | filas | cambio medio a 1 mes | σ mensual | σ ÷ s_diff |
+|---|---|---|---|---|
+| menor a 0 | 19.543 | 0,0178 | 0,0489 | 1,3075 |
+| 0 a 0,1 | 26.320 | 0,0084 | 0,0547 | 1,4652 |
+| 0,1 a 0,2 | 49.753 | 0,0034 | 0,0593 | 1,5872 |
+| 0,2 a 0,3 | 102.605 | 0,0020 | 0,0600 | 1,6064 |
+| 0,3 a 0,4 | 191.743 | -0,0001 | 0,0568 | 1,5195 |
+| 0,4 a 0,5 | 261.033 | -0,0006 | 0,0540 | 1,4461 |
+| 0,5 a 0,6 | 301.373 | -0,0007 | 0,0502 | 1,3428 |
+| 0,6 a 0,7 | 326.366 | 0,0003 | 0,0430 | 1,1520 |
+| 0,7 a 0,8 | 369.379 | 0,0012 | 0,0352 | 0,9429 |
+| 0,8 a 0,9 | 509.396 | -0,0004 | 0,0297 | 0,7945 |
+| 0,9 a 1 | 435.402 | -0,0062 | 0,0259 | 0,6934 |
+| 1 (tope) | 73.807 | -0,0102 | 0,0235 | 0,6277 |
+
+- σ mensual en la zona de la barrera (P_2 < 0,2): **0,0561**
+- σ en esa zona ÷ s_diff: **1,5 veces**
+
 ![variograma y distribución de los cambios mensuales](figuras/03_movimiento.png)
+
+
+![volatilidad de P_2 según el nivel](figuras/03_nivel.png)
 
 
 **Qué significa.**
@@ -224,6 +272,8 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 - La varianza del cambio crece casi exactamente en línea recta con el horizonte (R² 0,999): en escalas de meses, P_2 se comporta como un browniano. Eso habilita la matemática de la opción.
 - El paso típico es chico: s_diff = 0,037 por mes, con P_2 entre 0 y 1. Este número NO se ajusta a los defaults: es el movimiento real del puntaje, y es el que usa el modelo.
 - Los cambios tienen colas pesadas (curtosis 16; los movimientos de más de 3 desvíos son 8 veces más frecuentes que en una normal): además del paseo al azar hay saltos.
+- El paso no es igual en todos los niveles: cerca del borde (P_2 < 0,2) es 0,056 por mes, 1,5 veces la s_diff común, y cerca del tope es menor. La volatilidad única es una simplificación; el script 05 mide si cambia las conclusiones.
+- Además hay algo de vuelta a la media en los extremos: desde P_2 < 0 el cambio medio es +0,018 por mes y desde el tope, -0,010. En el medio, donde está casi toda la población, el cambio medio es prácticamente cero, como supone el modelo.
 
 ---
 
@@ -281,9 +331,9 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 
 ## 05 · La barrera borrosa
 
-**Pregunta.** Si separamos lo que el cliente se MUEVE (volatilidad real de P_2) de lo que NO SABEMOS sobre su umbral de quiebre (barrera borrosa), ¿la opción predice bien sin inventar volatilidad?
+**Pregunta.** Si separamos lo que el cliente se MUEVE (volatilidad real de P_2) de lo que NO SABEMOS sobre su umbral de quiebre (barrera borrosa), ¿la opción predice bien sin inventar volatilidad? ¿Y aporta algo más que una curva bien elegida sobre P_2?
 
-**Cómo.** Opción barrera down-and-in sobre P_2. Volatilidad = s_diff (script 03), fija, igual para todos y NO ajustada a los defaults. La barrera de cada cliente es incierta: B ~ Normal(B0, s_link²). Solo se calibran dos números en train: B0 (dónde está el borde en promedio) y s_link (cuán borroso es).
+**Cómo.** Opción barrera down-and-in sobre P_2. Volatilidad = s_diff (script 03), fija, igual para todos y NO ajustada a los defaults. La barrera de cada cliente es incierta: B ~ Normal(B0, s_link²). Solo se calibran dos números en train: B0 (dónde está el borde en promedio) y s_link (cuán borroso es). La comparamos con un logit y con un probit sobre el nivel, que tienen también dos parámetros pero ninguna opción detrás.
 
 - Movimiento real de P_2, s_diff (del variograma, train): **0,0374 por mes**
 
@@ -293,16 +343,42 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 |  | AUC | logloss | PD media predicha % | Default observado % | Error calibración pp |
 |---|---|---|---|---|---|
 | Logit (solo nivel) | 0,921 | 0,059 | 1,670 | 1,665 | 0,632 |
+| Probit (solo nivel) | 0,921 | 0,058 | 1,672 | 1,665 | 0,232 |
 | Logit flexible (spline del nivel) | 0,921 | 0,058 | 1,677 | 1,665 | 0,107 |
 | Barrera clásica (σ común) | 0,919 | 0,059 | 1,672 | 1,665 | 0,378 |
 | Barrera borrosa | 0,921 | 0,058 | 1,694 | 1,665 | 0,309 |
 | Barrera borrosa + tendencia | 0,920 | 0,058 | 1,687 | 1,665 | 0,307 |
 
 - Parámetros de la barrera borrosa: **B0 = -0,095; borrosidad s_link = 0,275; movimiento s_diff = 0,0374/mes**
-- ¿Por qué el AUC es idéntico al del logit (solo nivel)?: **ambos son funciones crecientes del nivel S0: ordenan igual por construcción**
+- ¿Por qué el AUC es idéntico al del logit y al del probit?: **los tres son funciones crecientes del nivel S0: ordenan igual por construcción**
+- Correlación entre las PD de la barrera borrosa y del probit (test): **0,99999**
 - Incertidumbre del umbral (s_link): **0,275**
 - Movimiento en 4 meses (s_diff·√4): **0,075**
 - Parte de la incertidumbre total que es del umbral: **93%**
+
+**Perfil: el ajuste casi no cambia con la volatilidad que se fije (B0 y s_link se recalibran)**
+
+
+| volatilidad fija | volatilidad mensual | s_link | parte del umbral % | logloss train | logloss test |
+|---|---|---|---|---|---|
+| 0,25 × s_diff | 0,00934 | 0,27891 | 99,55330 | 0,05791 | 0,05803 |
+| 0,50 × s_diff | 0,01868 | 0,27818 | 98,22771 | 0,05791 | 0,05803 |
+| 1 × s_diff | 0,03737 | 0,27490 | 93,11821 | 0,05791 | 0,05803 |
+| 2 × s_diff | 0,07473 | 0,25858 | 74,95643 | 0,05793 | 0,05805 |
+| 3 × s_diff | 0,11210 | 0,22172 | 49,44348 | 0,05798 | 0,05810 |
+| 5 × s_diff | 0,18683 | 0,00000 | 0,00000 | 0,05836 | 0,05872 |
+
+- Rango de volatilidades con ajuste a menos de 0,1% del mejor: **0,25 × s_diff a 2 × s_diff (parte del umbral: 75% a 100%)**
+- Parte de la PD media que ya está en T = 0 (no depende del horizonte): **65%**
+
+**Sensibilidad: la misma barrera borrosa con la volatilidad de la zona donde está el borde**
+
+
+|  | σ mensual | B0 | s_link | parte del umbral % | AUC | Error calibración pp |
+|---|---|---|---|---|---|---|
+| σ común (s_diff) | 0,037 | -0,095 | 0,275 | 93,118 | 0,921 | 0,309 |
+| σ de la zona baja (P_2 < 0,2) | 0,056 | -0,124 | 0,269 | 85,164 | 0,921 | 0,311 |
+
 
 **Cobertura: la misma barrera (calibrada con 6+) sobre clientes con poca historia**
 
@@ -338,12 +414,14 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 
 **Qué significa.**
 
-- El AUC de la barrera borrosa (0,921) es idéntico al del logit con el nivel por construcción: los dos ordenan a los clientes por P_2. Lo que distingue a los modelos es si las probabilidades son correctas (calibración), no el orden.
-- En calibración, la barrera borrosa (error 0,31 pp por decil) mejora al logit lineal (0,63 pp) con solo dos parámetros y sin inventar volatilidad. Un logit flexible (spline) calibra todavía mejor (0,11 pp), pero no tiene interpretación ni horizonte.
-- La incertidumbre del umbral (s_link = 0,27) es mucho mayor que lo que el cliente se mueve en 4 meses (0,07): el 93% de la incertidumbre es 'dónde está el borde'. Dos personas con el mismo P_2 caen en lugares distintos según cosas que P_2 no ve.
-- Sumar la tendencia de cada cliente no ayuda: extrapolar una tendencia estimada con pocos meses agrega ruido.
+- El AUC de la barrera borrosa (0,921) es idéntico al del logit y al del probit por construcción: los tres ordenan a los clientes por P_2. Lo que los distingue es la calibración.
+- La barrera borrosa calibra mejor que el logit lineal (0,31 contra 0,63 pp por decil), pero NO mejor que un probit sobre el nivel (0,23 pp), que tiene los mismos dos parámetros y ninguna opción detrás. Sus predicciones tienen correlación 1,0000: a 4 meses, la barrera borrosa ES casi exactamente un probit. Su ventaja sobre el logit viene de la forma de la curva (normal en lugar de logística), no de la opción. El spline calibra mejor que todos (0,11 pp).
+- Con la volatilidad fijada en el movimiento real de P_2, la incertidumbre del umbral (s_link = 0,27) es mucho mayor que lo que el cliente se mueve en 4 meses (0,07): el 93% sería 'dónde está el borde'. Pero los datos no deciden esa división: fijando la volatilidad entre 0,25 × s_diff y 2 × s_diff, el ajuste es prácticamente el mismo y la parte del umbral va de 75% a 100%. El 93% es una consecuencia de usar la volatilidad observada, no una medición. Lo que sí muestran los datos es que a 4 meses la dinámica no hace falta: el mejor ajuste se logra con la volatilidad más chica probada (0,25 × s_diff).
+- Coherente con eso, el 65% de la PD media ya está en T = 0: son clientes cuya barrera, para el modelo, ya quedó por encima de su nivel actual. Esa parte no cambia con el horizonte.
+- Usar la volatilidad de la zona baja (0,056 por mes, donde P_2 se mueve más) tampoco cambia el ajuste: el umbral explicaría el 85% y el error de calibración queda en 0,31 pp.
+- Sumar la tendencia de cada cliente no ayuda en el total: aunque en el peor decil de nivel informa (script 02), extrapolarla en línea recta con una pendiente estimada con pocos meses agrega ruido.
 - Funciona también con clientes de poca historia (AUC 0,835, PD 2,67% vs 2,79% observado): el modelo solo necesita el nivel actual, así que cubre al 99,5% de los clientes.
-- El aporte no es predecir mejor: es interpretar. Separa movimiento de incertidumbre del umbral y, por ser un modelo de opciones, puede responder para cualquier horizonte (script 06).
+- Qué aporta entonces: no predice ni calibra mejor que un probit. Aporta una lectura estructural de esa misma curva (un borde incierto y un cliente que se mueve poco) y la conclusión de que, con estos datos, el riesgo a 4 meses se explica por dónde está cada cliente hoy y no por cuánto se mueve.
 
 ---
 
@@ -391,15 +469,26 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 | Logit reentrenado para cada horizonte (techo) | 0,61 | 0,69 | 0,66 | 0,66 |
 
 
+**Barrera borrosa: parte de la PD media que no depende del horizonte**
+
+
+| horizonte (meses) | % de la PD que ya está en T = 0 |
+|---|---|
+| 4 | 65 |
+| 6 | 58 |
+| 8 | 53 |
+| 10 | 48 |
+
+
 ![PD media y AUC según el horizonte, con una sola calibración](figuras/06_horizontes.png)
 
 
 **Qué significa.**
 
 - La barrera clásica, que necesitaba inflar la volatilidad, se desborda al alargar el plazo: a 10 meses predice 8,7% contra 1,5% observado. La volatilidad inventada se multiplica por √T, y además ordena peor.
-- La barrera borrosa, calibrada una sola vez, sigue en escala (1,89% a 10 meses), con un error de calibración de 0,96 pp: parecido al del logit que ignora el horizonte (0,93 pp) y peor que el del logit reentrenado (0,66 pp). El AUC es idéntico en los tres por construcción: todos ordenan por P_2.
-- La digital borrosa calibra mejor a plazos largos (0,66 pp): la barrera cuenta a quienes tocan fondo y se recuperan, y el default no es del todo absorbente.
-- Límite honesto: en estos datos la etiqueta es siempre la misma (default al final), así que la tasa observada no crece con el horizonte y un logit que ignora T tampoco queda mal. El test descarta modelos que exageran, pero no alcanza para probar que la barrera acierta cómo crece el riesgo con el tiempo.
+- La barrera borrosa no se desborda (1,89% a 10 meses, error de calibración 0,96 pp, parecido al del logit que ignora el horizonte: 0,93 pp). Pero no es porque acierte cómo crece el riesgo: entre el 48% y el 65% de su PD ya está en T = 0 y no depende del plazo, así que crece poco con el horizonte y se comporta parecido al logit.
+- La digital borrosa calibra algo mejor a plazos largos (0,66 pp), por la misma razón: crece todavía menos con T.
+- Límite: este test no puede validar la estructura temporal. Al recortar la historia, la etiqueta sigue siendo 'default en los 4 meses posteriores a marzo de 2018', y todos los clientes sobrevivieron hasta entonces. El modelo predice 'tocar el borde en cualquier momento antes de T'; lo observado es 'caer en una ventana al final, habiendo sobrevivido antes'. Por eso la tasa observada no cambia con el horizonte. El test descarta modelos que exageran (la clásica), pero no prueba nada sobre la barrera borrosa.
 
 ---
 
@@ -419,22 +508,24 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 | AUC barrera clásica | 0,9195 | 0,0008 | 0,9178 | 0,9202 |
 | error calib. borrosa (pp) | 0,2706 | 0,0802 | 0,1650 | 0,4355 |
 | error calib. logit (pp) | 0,6735 | 0,0701 | 0,5450 | 0,7806 |
+| error calib. probit (pp) | 0,2565 | 0,0730 | 0,1225 | 0,3775 |
 | error calib. spline (pp) | 0,0894 | 0,0598 | 0,0201 | 0,1854 |
 | s_diff | 0,0374 | 0,0000 | 0,0373 | 0,0374 |
 | s_link | 0,2782 | 0,0037 | 0,2734 | 0,2833 |
 | B0 | -0,1023 | 0,0065 | -0,1125 | -0,0931 |
 | borrosa calibra mejor que logit | 1 | 0 | 1 | 1 |
+| borrosa calibra mejor que probit | 0,4000 | 0,5164 | 0 | 1 |
 
 
 **(b) Otras variables como subyacente (split base)**
 
 
-| subyacente | AUC (logit = borrosa) | AUC barrera clásica | error calib. borrosa (pp) | error calib. logit (pp) | error calib. spline (pp) | s_diff | s_link | B0 | parte umbral % |
-|---|---|---|---|---|---|---|---|---|---|
-| P_2 | 0,921 | 0,919 | 0,309 | 0,632 | 0,107 | 0,037 | 0,275 | -0,095 | 93,118 |
-| D_48 | 0,884 | 0,874 | 0,382 | 0,267 | 0,344 | 0,052 | 0,478 | -1,581 | 95,425 |
-| D_61 | 0,860 | 0,843 | 0,497 | 0,422 | 0,430 | 0,072 | 0,541 | -1,797 | 93,386 |
-| B_9 | 0,832 | 0,830 | 0,888 | 1,129 | 0,509 | 0,051 | 0,626 | -1,647 | 97,460 |
+| subyacente | AUC (logit = borrosa) | AUC barrera clásica | error calib. borrosa (pp) | error calib. logit (pp) | error calib. probit (pp) | error calib. spline (pp) | s_diff | s_link | B0 | parte umbral % |
+|---|---|---|---|---|---|---|---|---|---|---|
+| P_2 | 0,921 | 0,919 | 0,309 | 0,632 | 0,232 | 0,107 | 0,037 | 0,275 | -0,095 | 93,118 |
+| D_48 | 0,884 | 0,874 | 0,382 | 0,267 | 0,384 | 0,344 | 0,052 | 0,478 | -1,581 | 95,425 |
+| D_61 | 0,860 | 0,843 | 0,497 | 0,422 | 0,524 | 0,430 | 0,072 | 0,541 | -1,797 | 93,386 |
+| B_9 | 0,832 | 0,830 | 0,888 | 1,129 | 1,206 | 0,509 | 0,051 | 0,626 | -1,647 | 97,460 |
 
 
 ![descomposición de la incertidumbre por subyacente y calibración por split](figuras/07_robustez.png)
@@ -442,7 +533,7 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 
 **Qué significa.**
 
-- En 10 splits los parámetros son estables (s_link entre 0,273 y 0,283; s_diff = 0,0374) y la barrera borrosa calibra mejor que el logit lineal en 10 de 10. El logit flexible sigue calibrando mejor que ambos.
-- Con otras variables como subyacente, la incertidumbre del umbral explica siempre más del 93% del total: el mensaje central no es una particularidad de P_2.
+- En 10 splits los parámetros son estables (s_link entre 0,273 y 0,283; s_diff = 0,0374). La barrera borrosa calibra mejor que el logit lineal en 10 de 10, pero mejor que el probit solo en 4 de 10 (error medio 0,27 contra 0,26 pp). El spline calibra mejor que todos.
+- Con otras variables, fijando la volatilidad en la observada, el umbral explica siempre más del 93%. Es el mismo patrón que con P_2, pero hereda la misma limitación: la división sale de fijar la volatilidad, no la deciden los datos (script 05). Lo robusto es que en todas las variables el movimiento observado en 4 meses es chico frente a la dispersión que hace falta para explicar los defaults.
 - En calibración contra el logit lineal, la barrera borrosa gana con P_2, B_9 y pierde con D_48, D_61: esa ventaja depende del subyacente.
 - P_2 es la variable que mejor ordena el riesgo de las probadas, por eso es el subyacente del TP.

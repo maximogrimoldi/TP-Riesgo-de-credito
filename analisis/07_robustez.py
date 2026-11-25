@@ -38,14 +38,14 @@ def correr(resumen, train_ids, completos_col, col):
     tr.attrs = cli.attrs
     s_diff, _ = series.difusion(series.variograma(panel, completos_col & train_ids, col))
     borrosa = modelos.barrera_borrosa(s_diff)
-    t, _ = evaluacion.comparar([modelos.Logit(["S0"], nombre="logit"),
+    t, _ = evaluacion.comparar([modelos.Logit(["S0"], nombre="logit"), modelos.Probit(nombre="probit"),
                                 modelos.Logit(["S0"], spline=True, nombre="spline"),
                                 modelos.barrera_clasica("comun"), borrosa], tr, te)
     ec = t["Error calibración pp"]
     return {"AUC (logit = borrosa)": t.loc[borrosa.nombre, "AUC"],
             "AUC barrera clásica": t.loc["Barrera clásica (σ común)", "AUC"],
             "error calib. borrosa (pp)": ec[borrosa.nombre], "error calib. logit (pp)": ec["logit"],
-            "error calib. spline (pp)": ec["spline"],
+            "error calib. probit (pp)": ec["probit"], "error calib. spline (pp)": ec["spline"],
             "s_diff": s_diff, "s_link": float(np.exp(borrosa.params[1])), "B0": float(borrosa.params[0])}
 
 
@@ -57,6 +57,7 @@ for s in range(config.N_SPLITS_ROBUSTEZ):
                                           completos, config.VARIABLE)})
 sp = pd.DataFrame(filas).set_index("split")
 sp["borrosa calibra mejor que logit"] = (sp["error calib. borrosa (pp)"] < sp["error calib. logit (pp)"]).astype(float)
+sp["borrosa calibra mejor que probit"] = (sp["error calib. borrosa (pp)"] < sp["error calib. probit (pp)"]).astype(float)
 resumen = pd.DataFrame({"media": sp.mean(), "desvío": sp.std(), "mínimo": sp.min(), "máximo": sp.max()})
 r.tabla(resumen, "splits", dec=4, titulo=f"(a) P_2 en {config.N_SPLITS_ROBUSTEZ} splits distintos")
 
@@ -77,8 +78,9 @@ x = np.arange(len(ov))
 a1.bar(x - 0.2, ov["parte umbral %"], 0.4, color=COLOR["principal"], label="Incertidumbre del umbral")
 a1.bar(x + 0.2, 100 - ov["parte umbral %"], 0.4, color=COLOR["alterno"], label="Movimiento en 4 meses")
 a1.set_xticks(x, ov.index); a1.set_ylim(0, 110); a1.set_ylabel("% de la incertidumbre total")
-a1.set_title("Con cualquier subyacente domina el umbral"); a1.legend(loc="center right", fontsize=10)
+a1.set_title("Con la volatilidad observada fija,\nel umbral domina en todos"); a1.legend(loc="center right", fontsize=10)
 for nombre, col, color, mk in [("Logit lineal", "error calib. logit (pp)", COLOR["referencia"], "s"),
+                               ("Probit", "error calib. probit (pp)", COLOR["alterno"], "v"),
                                ("Barrera borrosa", "error calib. borrosa (pp)", COLOR["principal"], "o"),
                                ("Logit flexible (spline)", "error calib. spline (pp)", COLOR["dato"], "^")]:
     a2.plot(sp.index, sp[col], marker=mk, color=color, label=nombre)
@@ -86,18 +88,25 @@ a2.set_xlabel("Split"); a2.set_ylabel("Error de calibración (pp por decil)"); a
 a2.set_ylim(0, 1.05); graficos.coma(a2)
 a2.set_title(f"P_2 en {config.N_SPLITS_ROBUSTEZ} splits: calibración estable"); a2.legend(loc="upper right", fontsize=10)
 graficos.nota(fig, "Cada split reparte los clientes en train (70%) y test (30%) con otra semilla; "
-                   "el variograma y la calibración se rehacen en cada uno.")
+                   "el variograma y la calibración se rehacen en cada uno. Izquierda: la división depende de "
+                   "fijar la volatilidad (script 05).")
 r.figura(fig, "robustez", "descomposición de la incertidumbre por subyacente y calibración por split")
 
 gana = int(sp["borrosa calibra mejor que logit"].sum())
+gana_p = int(sp["borrosa calibra mejor que probit"].sum())
 mejor = ov["error calib. borrosa (pp)"] < ov["error calib. logit (pp)"]
 ganan, pierden = list(ov.index[mejor]), list(ov.index[~mejor])
 r.conclusion(
     f"En {config.N_SPLITS_ROBUSTEZ} splits los parámetros son estables (s_link entre {num(sp.s_link.min(), 3)} y "
-    f"{num(sp.s_link.max(), 3)}; s_diff = {num(sp.s_diff.mean(), 4)}) y la barrera borrosa calibra mejor que el "
-    f"logit lineal en {gana} de {config.N_SPLITS_ROBUSTEZ}. El logit flexible sigue calibrando mejor que ambos.",
-    f"Con otras variables como subyacente, la incertidumbre del umbral explica siempre más del "
-    f"{num(ov['parte umbral %'].min(), 0)}% del total: el mensaje central no es una particularidad de P_2.",
+    f"{num(sp.s_link.max(), 3)}; s_diff = {num(sp.s_diff.mean(), 4)}). La barrera borrosa calibra mejor que el "
+    f"logit lineal en {gana} de {config.N_SPLITS_ROBUSTEZ}, pero mejor que el probit solo en {gana_p} de "
+    f"{config.N_SPLITS_ROBUSTEZ} (error medio {num(sp['error calib. borrosa (pp)'].mean(), 2)} contra "
+    f"{num(sp['error calib. probit (pp)'].mean(), 2)} pp). El spline calibra mejor que todos.",
+    f"Con otras variables, fijando la volatilidad en la observada, el umbral explica siempre más del "
+    f"{num(ov['parte umbral %'].min(), 0)}%. Es el mismo patrón que con P_2, pero hereda la misma limitación: "
+    "la división sale de fijar la volatilidad, no la deciden los datos (script 05). Lo robusto es que en todas "
+    "las variables el movimiento observado en 4 meses es chico frente a la dispersión que hace falta para "
+    "explicar los defaults.",
     "En calibración contra el logit lineal, la barrera borrosa gana con "
     + (", ".join(ganan) if ganan else "ninguna variable") + " y pierde con "
     + (", ".join(pierden) if pierden else "ninguna") + ": esa ventaja depende del subyacente.",

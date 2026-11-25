@@ -206,3 +206,31 @@ class Logit:
 
     def describir(self):
         return ""
+
+
+class Probit:
+    """Probit ponderado sobre el nivel: P = N(a + b·S0). Dos parámetros, sin opción ni horizonte.
+
+    Es el benchmark justo para la barrera borrosa: con s_diff chico frente a s_link, la borrosa es casi
+    exactamente una curva normal en S0, así que su ventaja sobre el logit puede venir solo de la forma
+    de la curva (normal en lugar de logística) y no de la opción.
+    """
+
+    def __init__(self, nombre="Probit (solo nivel)"):
+        self.nombre = nombre
+
+    def ajustar(self, train):
+        x, y, w = train.S0.values, train.target.values, train.w.values
+        self.media, self.desvio = x.mean(), x.std()
+        z = (x - self.media) / self.desvio
+        objetivo = lambda th: -np.average(y * norm.logcdf(th[0] + th[1] * z)
+                                          + (1 - y) * norm.logcdf(-(th[0] + th[1] * z)), weights=w)
+        self.params = minimize(objetivo, [-2.0, -1.0], method="BFGS").x
+        return self
+
+    def predecir(self, clientes):
+        z = (clientes.S0.values - self.media) / self.desvio
+        return np.clip(norm.cdf(self.params[0] + self.params[1] * z), EPS, 1 - EPS)
+
+    def describir(self):
+        return ""

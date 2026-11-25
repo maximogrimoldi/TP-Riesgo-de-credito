@@ -12,20 +12,37 @@ La barrera es *borrosa*: no sabemos exactamente dónde está el umbral de quiebr
 | Modelo (clientes de test, 4 meses) | AUC | PD media vs observada | Error de calibración |
 |---|---|---|---|
 | Logit con el nivel (referencia) | 0,921 | 1,67% vs 1,67% | 0,63 pp |
+| Probit con el nivel (referencia) | 0,921 | 1,67% vs 1,67% | 0,23 pp |
 | Logit flexible (spline del nivel) | 0,921 | 1,68% vs 1,67% | 0,11 pp |
 | Barrera clásica, σ de cada cliente | 0,840 | 3,40% vs 1,67% | 4,93 pp |
-| **Barrera borrosa** (2 parámetros) | **0,921** | 1,69% vs 1,67% | **0,31 pp** |
+| **Barrera borrosa** (2 parámetros) | 0,921 | 1,69% vs 1,67% | 0,31 pp |
 
-- **El AUC igual al del logit es por construcción:** ambos ordenan a los clientes por `P_2`. Lo que distingue a
-  los modelos es la **calibración**: la barrera borrosa mejora al logit lineal en los 10 splits probados (un
-  logit flexible calibra todavía mejor, pero no tiene interpretación ni horizonte).
-- Usa el **movimiento real** de `P_2` (0,037 por mes, medido con un variograma): no inventa volatilidad.
-  La barrera clásica necesita ~5 veces esa volatilidad para ajustar.
-- El **93% de la incertidumbre es dónde está el borde**, no cuánto se mueve el cliente, y lo mismo pasa con
-  otras tres variables como subyacente.
+- **El AUC es igual en todos los modelos sobre el nivel por construcción:** todos ordenan a los clientes por
+  `P_2`. Lo que los distingue es la **calibración**.
+- **La barrera borrosa calibra mejor que el logit lineal (10 de 10 splits), pero no mejor que un probit:** en
+  10 splits empatan (0,27 vs 0,26 pp). A 4 meses la barrera borrosa *es* casi exactamente un probit sobre
+  `P_2` (correlación 0,99999 entre sus predicciones). Su ventaja sobre el logit viene de la forma de la
+  curva, no de la opción.
+- La barrera clásica necesita ~5 veces la volatilidad real de `P_2` (0,037 por mes, medida con un variograma)
+  para ajustar; la borrosa usa la volatilidad real.
+- **Umbral vs movimiento:** con la volatilidad observada, el 93% de la incertidumbre sería "dónde está el
+  borde". Pero **los datos no deciden esa división**: fijando la volatilidad entre 0,25 y 2 veces la
+  observada, el ajuste es el mismo y la parte del umbral va de 75% a 100%. Lo que sí muestran es que a
+  4 meses la dinámica no hace falta: el riesgo lo explica dónde está cada cliente hoy.
 - Funciona con clientes de poca historia (solo necesita el nivel actual): cubre al 99,5% de los clientes.
-- Calibrada una vez a 4 meses, sigue en escala a 6, 8 y 10 meses; la barrera clásica se desborda. Límite: con
-  estos datos no se puede probar cómo crece el riesgo con el horizonte (la etiqueta es siempre la misma).
+- **Horizontes:** calibrada a 4 meses no se desborda a 6, 8 y 10 meses (la clásica sí), pero entre el 48% y
+  el 65% de su PD ya está en T = 0. Con estos datos no se puede validar la estructura temporal: la etiqueta
+  es siempre la misma ventana final y todos los clientes sobrevivieron hasta ahí.
+- **Aporte:** no predice ni calibra mejor que un probit. Le da a esa curva una lectura estructural (un borde
+  incierto y un cliente que se mueve poco), con sus límites explícitos.
+
+### Limitaciones
+
+- La división umbral/movimiento no está identificada a 4 meses (ver el perfil en el script 05).
+- `P_2` es anónima; podría ser un puntaje interno de AMEX y no una medida "cruda" de salud crediticia.
+- La tendencia reciente informa en el peor decil de nivel (los que vienen bajando caen 1,8 veces más), y el
+  modelo no la usa.
+- `P_2` se mueve ~1,5 veces más cerca del borde que en promedio; usar esa volatilidad no cambia el ajuste.
 
 El detalle de cada resultado, con figuras, está en [`resultados/resumen.md`](resultados/resumen.md)
 (se genera solo al correr los scripts).
@@ -38,7 +55,7 @@ barrera/               librería: funciones reutilizables, sin prints
   datos.py             carga del panel de AMEX, etiquetas, pesos ×20, split por cliente
   limpieza.py          reglas de limpieza (se aplican al cargar) y diagnósticos de calidad
   series.py            nivel, tendencia y volatilidad por cliente; variograma
-  modelos.py           fórmulas de la opción (clásica, digital, borrosa), calibración, logits
+  modelos.py           fórmulas de la opción (clásica, digital, borrosa), calibración, logit y probit
   evaluacion.py        métricas ponderadas y tablas de calibración
   reporte.py           salida didáctica de los scripts y resumen automático
   graficos.py          estilo común de las figuras
@@ -48,7 +65,7 @@ analisis/              un script por pregunta, en el orden de la presentación
   02_subyacente.py     ¿P_2 sirve como "salud crediticia"?
   03_movimiento.py     ¿se mueve como un browniano? ¿cuánto por mes?
   04_barrera_clasica.py  la opción de libro y por qué falla
-  05_barrera_borrosa.py  el modelo del TP
+  05_barrera_borrosa.py  el modelo del TP, contra logit y probit; qué identifican los datos
   06_horizontes.py     calibrar una vez y predecir a 6, 8 y 10 meses
   07_robustez.py       10 splits y otras variables como subyacente
 tests/                 las fórmulas contra valores conocidos y contra simulación Monte Carlo

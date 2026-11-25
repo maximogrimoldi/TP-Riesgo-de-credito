@@ -10,7 +10,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from sklearn.metrics import roc_auc_score  # noqa: E402
 
-from barrera import datos, graficos  # noqa: E402
+from barrera import datos, graficos, series  # noqa: E402
 from barrera.graficos import COLOR  # noqa: E402
 from barrera.reporte import Reporte, num  # noqa: E402
 
@@ -19,7 +19,8 @@ r = Reporte(
     pregunta="Para usar una opción necesitamos un 'precio' de cada persona: una variable mensual, continua, "
              "que se mueva y que esté relacionada con el default. ¿P_2 cumple?",
     como="Miramos la estructura del panel de AMEX (resúmenes mensuales por cliente) y, para P_2, si es continua, "
-         "si se mueve mes a mes y cuánto separa a los que caen de los que no.")
+         "si se mueve mes a mes y cuánto separa a los que caen de los que no. Después, si además del nivel "
+         "importa la tendencia: a igual nivel, ¿caen más los que vienen bajando?")
 
 graficos.estilo()
 r.paso("cargando panel y etiquetas")
@@ -58,6 +59,41 @@ tabla = ultimo.groupby("decil", observed=True).apply(lambda q: pd.Series({
 tabla.index.name = "decil de P_2"
 r.tabla(tabla, "default_por_decil", dec=3, titulo="Default real por decil del último P_2 (1 = más bajo)")
 
+
+# ── ¿Importa la tendencia, a igual nivel? ──────────────────────────────────────
+# Comparar tendencias entre todos los clientes mezcla dos cosas: los que caen están más abajo Y vienen bajando.
+# Para aislar la tendencia, la comparamos DENTRO de cada decil del nivel actual.
+r.paso("midiendo la tendencia dentro de cada decil de nivel")
+UMBRAL = 0.05     # cambio en 3 meses ≈ 2/3 del movimiento típico en ese plazo (0,037·√3 ≈ 0,065)
+res = series.resumen_por_cliente(panel)[["S0", "mu"]].join(series.cambio_reciente(panel).rename("d3"), how="inner")
+res = res.join(lab, how="inner")
+r.dato("Clientes con 6+ resúmenes", len(res))
+r.dato("Tendencia mediana (por mes), cayeron / no cayeron",
+       f"{num(res[res.target == 1].mu.median(), 4)} / {num(res[res.target == 0].mu.median(), 4)}")
+res["decil"] = pd.qcut(res.S0.rank(method="first"), 10, labels=range(1, 11))
+res["rumbo"] = np.select([res.d3 <= -UMBRAL, res.d3 >= UMBRAL], ["bajó", "subió"], "estable")
+
+
+def _por_decil(q):
+    tasa = lambda z: np.average(z.target, weights=z.w) * 100 if len(z) else np.nan
+    return pd.Series({
+        "default real %": tasa(q),
+        "bajó %": tasa(q[q.rumbo == "bajó"]),
+        "estable %": tasa(q[q.rumbo == "estable"]),
+        "subió %": tasa(q[q.rumbo == "subió"]),
+        "AUC del cambio en 3 meses": roc_auc_score(q.target, -q.d3, sample_weight=q.w),
+        "AUC de la tendencia (13 meses)": roc_auc_score(q.target, -q.mu, sample_weight=q.w),
+    })
+
+
+tend = res.groupby("decil", observed=True).apply(_por_decil, include_groups=False)
+tend.index.name = "decil de nivel"
+r.tabla(tend, "tendencia_dentro_de_deciles", dec=3,
+        titulo=f"A igual nivel: default real según el rumbo de los últimos 3 meses (bajó/subió más de "
+               f"{num(UMBRAL, 2)}; AUC > 0,5 = bajar predice default)")
+riesgo_bajo = tend.loc[1, "bajó %"] / tend.loc[1, "subió %"]
+r.dato("Decil 1: default de los que bajaron ÷ los que subieron", riesgo_bajo, 1, " veces")
+
 # ── Figura ─────────────────────────────────────────────────────────────────────
 r.paso("armando figura")
 completos = datos.clientes_completos(panel)
@@ -79,10 +115,31 @@ a2.legend(loc="lower left"); a2.set_xticks(range(1, 14))
 graficos.nota(fig, "Fuente: AMEX Default Prediction (Kaggle). Tasas reponderadas a la escala real (negativos ×20).")
 r.figura(fig, "subyacente", "default por decil de P_2 y trayectorias típicas")
 
+fig, ax = plt.subplots(figsize=(10, 5.2))
+ancho = 0.27
+for k, (col, color) in enumerate([("bajó %", COLOR["falla"]), ("estable %", COLOR["referencia"]),
+                                  ("subió %", COLOR["principal"])]):
+    ax.bar(tend.index.astype(int) + (k - 1) * ancho, tend[col], ancho, color=color,
+           label=col.replace(" %", "") + " en los últimos 3 meses")
+ax.set_yscale("log"); graficos.pct_log(ax); ax.set_xticks(range(1, 11))
+ax.set_xlabel("Decil del nivel actual de P_2 (1 = peor)"); ax.set_ylabel("Default real (escala log)")
+ax.set_title("A igual nivel, bajar importa solo cerca del borde")
+ax.legend(loc="upper right")
+graficos.nota(fig, f"Clientes con 6+ resúmenes. Bajó/subió: cambio de P_2 en los últimos 3 meses de más de "
+                   f"{num(UMBRAL, 2)}. Tasas reponderadas a la escala real.")
+r.figura(fig, "tendencia", "default por decil de nivel según el rumbo reciente")
+
 r.conclusion(
     "Sin el ruido de AMEX, P_2 tiene una resolución de 0,01: frente a un movimiento mensual de casi 0,04 se "
     "puede tratar como continua. Casi no tiene faltantes y se mueve todos los meses: "
     "prácticamente ningún cliente la tiene constante. Es lo que faltaba en los datos de pagos sí/no.",
     f"Sola, ordena muy bien el riesgo (AUC {num(auc, 2)}): el default real cae de forma monótona a lo largo de los deciles.",
+    f"La tendencia importa, pero solo cerca del borde. En el peor decil de nivel, los que bajaron más de "
+    f"{num(UMBRAL, 2)} en 3 meses caen {num(riesgo_bajo, 1)} veces más que los que subieron "
+    f"({num(tend.loc[1, 'bajó %'], 0)}% contra {num(tend.loc[1, 'subió %'], 0)}%), y el efecto se apaga hasta el "
+    "decil 3. Del decil 4 en adelante no hay diferencia, y en los deciles altos hasta se invierte levemente (con "
+    "tasas de default de décimas de punto). El nivel separa muchísimo más (de 25% a 0,015%), así que en el total "
+    "la tendencia agrega poco y el modelo usa solo el nivel (script 05). Lo que queda sin usar está en los "
+    "clientes más riesgosos.",
     "Conclusión: P_2 puede jugar el papel del 'precio' de la opción, la salud crediticia del cliente. "
     "Limitación: es anónima; AMEX solo dice que pertenece al grupo de variables de pago.")

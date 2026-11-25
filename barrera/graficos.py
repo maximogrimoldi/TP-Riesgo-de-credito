@@ -54,6 +54,6 @@ def coma(ax, eje="y"):
         (ax.xaxis if a == "x" else ax.yaxis).set_major_formatter(f)
 
 
-def nota(fig, texto):
-    """Nota al pie de la figura (fuente, aclaraciones)."""
-    fig.text(0.01, -0.02, texto, fontsize=9.5, color="#666666", ha="left", va="top")
+def nota(fig, texto, y=-0.02):
+    """Nota al pie de la figura (fuente, aclaraciones). Bajar `y` si el eje x tiene etiquetas largas."""
+    fig.text(0.01, y, texto, fontsize=9.5, color="#666666", ha="left", va="top")

@@ -6,6 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import config  # noqa: E402
 
 import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from barrera import datos, evaluacion, graficos, modelos, series  # noqa: E402
@@ -42,7 +43,7 @@ fijos = [modelos.barrera_clasica("comun"), modelos.barrera_borrosa(s_diff), mode
 for m in fijos:
     m.ajustar(tr13)
 
-filas = []
+filas, estatica = [], {}
 for j in CORTES:
     r.paso(f"evaluando con {j} resúmenes")
     te, trj = C[j][~C[j].train], C[j][C[j].train]
@@ -50,6 +51,8 @@ for j in CORTES:
     for m in fijos + [oraculo]:
         e = evaluacion.evaluar(m.predecir(te), te)
         filas.append({"horizonte (meses)": round(te["T"].mean()), "modelo": m.nombre, **e})
+    p_T, p_0 = fijos[1].predecir(te), fijos[1].predecir(te.assign(T=1e-9))
+    estatica[round(te["T"].mean())] = np.average(p_0, weights=te.w) / np.average(p_T, weights=te.w) * 100
 res = pd.DataFrame(filas)
 tabla = res.pivot(index="modelo", columns="horizonte (meses)", values="PD media predicha %")
 tabla["default observado %"] = res.groupby("modelo")["Default observado %"].first()
@@ -58,6 +61,10 @@ r.tabla(res.pivot(index="modelo", columns="horizonte (meses)", values="AUC"), "a
         titulo="AUC según el horizonte")
 r.tabla(res.pivot(index="modelo", columns="horizonte (meses)", values="Error calibración pp"), "error_calibracion",
         dec=2, titulo="Error de calibración por decil (puntos porcentuales)")
+est = pd.Series(estatica, name="% de la PD que ya está en T = 0").to_frame()
+est.index.name = "horizonte (meses)"
+r.tabla(est, "parte_estatica", dec=0,
+        titulo="Barrera borrosa: parte de la PD media que no depende del horizonte")
 
 # ── Figura ─────────────────────────────────────────────────────────────────────
 estilos = {fijos[0].nombre: (COLOR["falla"], "o", "-"), fijos[1].nombre: (COLOR["principal"], "o", "-"),
@@ -89,13 +96,15 @@ r.conclusion(
     f"La barrera clásica, que necesitaba inflar la volatilidad, se desborda al alargar el plazo: a 10 meses "
     f"predice {num(pd10[fijos[0].nombre], 1)}% contra {num(obs, 1)}% observado. La volatilidad inventada se "
     "multiplica por √T, y además ordena peor.",
-    f"La barrera borrosa, calibrada una sola vez, sigue en escala ({num(pd10[fijos[1].nombre], 2)}% a 10 meses), "
-    f"con un error de calibración de {num(ec10[fijos[1].nombre], 2)} pp: parecido al del logit que ignora el "
-    f"horizonte ({num(ec10[fijos[3].nombre], 2)} pp) y peor que el del logit reentrenado "
-    f"({num(ec10['Logit reentrenado para cada horizonte (techo)'], 2)} pp). El AUC es idéntico en los tres por "
-    "construcción: todos ordenan por P_2.",
-    f"La digital borrosa calibra mejor a plazos largos ({num(ec10[fijos[2].nombre], 2)} pp): la barrera cuenta "
-    "a quienes tocan fondo y se recuperan, y el default no es del todo absorbente.",
-    "Límite honesto: en estos datos la etiqueta es siempre la misma (default al final), así que la tasa "
-    "observada no crece con el horizonte y un logit que ignora T tampoco queda mal. El test descarta modelos "
-    "que exageran, pero no alcanza para probar que la barrera acierta cómo crece el riesgo con el tiempo.")
+    f"La barrera borrosa no se desborda ({num(pd10[fijos[1].nombre], 2)}% a 10 meses, error de calibración "
+    f"{num(ec10[fijos[1].nombre], 2)} pp, parecido al del logit que ignora el horizonte: "
+    f"{num(ec10[fijos[3].nombre], 2)} pp). Pero no es porque acierte cómo crece el riesgo: entre el "
+    f"{num(min(estatica.values()), 0)}% y el {num(max(estatica.values()), 0)}% de su PD ya está en T = 0 y no "
+    "depende del plazo, así que crece poco con el horizonte y se comporta parecido al logit.",
+    f"La digital borrosa calibra algo mejor a plazos largos ({num(ec10[fijos[2].nombre], 2)} pp), por la misma "
+    "razón: crece todavía menos con T.",
+    "Límite: este test no puede validar la estructura temporal. Al recortar la historia, la etiqueta sigue "
+    "siendo 'default en los 4 meses posteriores a marzo de 2018', y todos los clientes sobrevivieron hasta "
+    "entonces. El modelo predice 'tocar el borde en cualquier momento antes de T'; lo observado es 'caer en una "
+    "ventana al final, habiendo sobrevivido antes'. Por eso la tasa observada no cambia con el horizonte. El "
+    "test descarta modelos que exageran (la clásica), pero no prueba nada sobre la barrera borrosa.")

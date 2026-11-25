@@ -114,3 +114,24 @@ def test_borrosa_con_tendencia_cero_coincide_con_la_exacta():
     numerica = prob_barrera_borrosa(S0, -0.09, 0.275, 0.0374, 4.0, mu=np.zeros_like(S0))
     m = exacta > 1e-3
     assert np.max(np.abs(numerica - exacta)[m] / exacta[m]) < 0.005
+
+
+def test_probit_recupera_los_parametros():
+    """Datos simulados de un probit: el ajuste ponderado devuelve las probabilidades verdaderas."""
+    import pandas as pd
+    from scipy.stats import norm
+    from barrera.modelos import Probit
+    rng = np.random.default_rng(1)
+    S0 = rng.uniform(-0.2, 1, 200_000)
+    p = norm.cdf(-1.5 - 3 * S0)
+    c = pd.DataFrame({"S0": S0, "target": (rng.uniform(size=S0.size) < p).astype(int), "w": 1.0})
+    m = Probit().ajustar(c)
+    assert np.abs(m.predecir(c) - p).max() < 0.01
+
+
+def test_borrosa_con_poco_movimiento_es_un_probit():
+    """Si s_diff → 0, tocar la barrera equivale a B ≥ S0: P = N((B0 − S0)/s_link), un probit en S0."""
+    from scipy.stats import norm
+    S0 = np.linspace(-0.3, 1, 50)
+    p = prob_barrera_borrosa(S0, -0.1, 0.27, 1e-6, 4.0)
+    assert np.allclose(p, norm.cdf((-0.1 - S0) / 0.27), atol=1e-4)

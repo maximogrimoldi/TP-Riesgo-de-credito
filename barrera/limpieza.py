@@ -114,9 +114,13 @@ def picos(panel, col=config.VARIABLE, k=4):
                       "Clientes con al menos un pico %": es_pico.groupby(panel.customer_ID).any().mean() * 100})
 
 
-def opciones_de_nivel(panel, etiquetas, col=config.VARIABLE):
-    """¿Qué resumen de los últimos meses mide mejor el 'nivel actual'? (AUC ponderado, todos los clientes)."""
-    g = panel.dropna(subset=[col]).groupby("customer_ID")[col]
+def opciones_de_nivel(panel, etiquetas, train_ids, col=config.VARIABLE):
+    """¿Qué resumen de los últimos meses mide mejor el 'nivel actual'? (AUC ponderado, solo clientes de train).
+
+    Es una decisión del modelo, así que se toma sin mirar test.
+    """
+    d = panel[panel.customer_ID.isin(train_ids)]
+    g = d.dropna(subset=[col]).groupby("customer_ID")[col]
     niveles = pd.DataFrame({
         "último valor": g.last(),
         "promedio últimos 3": g.apply(lambda s: s.values[-3:].mean()),
