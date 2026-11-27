@@ -75,6 +75,15 @@ no tengo una expectativa clara.
 La relación entre cruzar un umbral de `P_2` y caer en default (necesaria para la pérdida esperada de toda la
 vida bajo IFRS 9). Eso requiere datos con fecha de default.
 
+## Precisiones de implementación (agregadas antes de correr, commit aparte)
+
+1. Las volatilidades (B1, B2, B3) se estiman **sin ponderar**, igual que el variograma del TP (son
+   propiedades del movimiento del score). Las frecuencias (transiciones de M, tasas de C) y todas las
+   métricas se calculan **ponderadas**, porque son probabilidades que tienen que valer para la población.
+2. B1 en la ventana t = 0 a 3 se estima con el variograma de h = 2 y 3 (como en el TP se descarta h = 1 por
+   el ruido); quedan dos puntos.
+3. En M, una fila sin transiciones observadas se deja como "se queda en el mismo tramo".
+
 ## Desvíos
 
 (ninguno todavía)
