@@ -94,3 +94,17 @@ vida bajo IFRS 9). Eso requiere datos con fecha de default.
    mensual (iteración numérica mes a mes; test contra simulación en `tests/test_alertas.py`). B2d se reporta
    aparte y cualquier conclusión que dependa de ella se marca como exploratoria. La decisión se toma solo
    con datos simulados, sin haber mirado ningún resultado sobre P_2.
+
+2. **(Durante la corrida, sin efecto en los resultados.)** La primera ejecución se colgó: `np.isin` sobre los
+   IDs de cliente (texto) es cuadrático. Se reemplazó por `pd.Index(...).isin(...)`, que da el mismo
+   resultado. No se cambió ningún modelo, umbral, métrica ni criterio.
+
+## Resultado (agregado después de correr)
+
+- **Veredicto pre-registrado: "no útil: la matriz de transición es mejor para este uso".**
+  C1: Brier de B2 = 1,069 × M (regla ≤ 1,05) → no cumple. C2: 1,082 × M (regla < 1) → no cumple.
+- La expectativa previa (la matriz gana en C1) se cumplió.
+- **Exploratorio:** B1 (σ del variograma, sin ruido) queda en 1,003 × M en C1 y 1,018 × M en C2. B2 exagera
+  los cruces porque usa una σ que incluye ruido de medición que no se acumula. Elegir B2 como principal fue
+  un error de diseño, visible con el script 03; se reporta así y **no** se reemplaza el veredicto. Confirmar B1
+  exige un protocolo nuevo, registrado antes, evaluado sobre datos no mirados.

@@ -36,6 +36,20 @@ La barrera es *borrosa*: no sabemos exactamente dónde está el umbral de quiebr
 - **Aporte:** no predice ni calibra mejor que un probit. Le da a esa curva una lectura estructural (un borde
   incierto y un cliente que se mueve poco), con sus límites explícitos.
 
+### Uso como alerta temprana (script 08, protocolo pre-registrado)
+
+Se buscó un uso donde la barrera sea **conocida**: un umbral de acción que fija el banco sobre el score
+(reducir el límite, cobranza preventiva, Stage 2). La pregunta es la probabilidad de que cada cliente cruce
+ese umbral en 1 a 6 meses. El protocolo, los modelos y los criterios de éxito se commitearon **antes** de
+correr ([`PROTOCOLO_08.md`](PROTOCOLO_08.md)); los desvíos están documentados ahí.
+
+- **Veredicto pre-registrado: no útil.** La barrera principal (σ de los cambios observados) tiene un Brier
+  1,07 veces el de una matriz de transición en 1-6 meses (regla: ≤ 1,05) y 1,08 veces al extrapolar
+  (regla: < 1). Exagera los cruces.
+- **Exploratorio:** con la volatilidad del variograma (sin ruido de medición) la barrera casi empata con la
+  matriz (1,003 y 1,018 veces) usando un solo parámetro. Es una hipótesis para un test nuevo, no un resultado.
+- No dice nada sobre la relación entre cruzar un umbral y caer en default.
+
 ### Limitaciones
 
 - La división umbral/movimiento no está identificada a 4 meses (ver el perfil en el script 05).
@@ -55,6 +69,7 @@ barrera/               librería: funciones reutilizables, sin prints
   datos.py             carga del panel de AMEX, etiquetas, pesos ×20, split por cliente
   limpieza.py          reglas de limpieza (se aplican al cargar) y diagnósticos de calidad
   series.py            nivel, tendencia y volatilidad por cliente; variograma
+  alertas.py           probabilidad de cruzar un umbral: browniano, matriz de transición, cohorte
   modelos.py           fórmulas de la opción (clásica, digital, borrosa), calibración, logit y probit
   evaluacion.py        métricas ponderadas y tablas de calibración
   reporte.py           salida didáctica de los scripts y resumen automático
@@ -68,6 +83,7 @@ analisis/              un script por pregunta, en el orden de la presentación
   05_barrera_borrosa.py  el modelo del TP, contra logit y probit; qué identifican los datos
   06_horizontes.py     calibrar una vez y predecir a 6, 8 y 10 meses
   07_robustez.py       10 splits y otras variables como subyacente
+  08_alertas.py        la barrera como alerta temprana (protocolo pre-registrado)
 tests/                 las fórmulas contra valores conocidos y contra simulación Monte Carlo
 notebooks/presentacion.ipynb  muestra figuras y tablas finales (no recalcula)
 resultados/            figuras/, tablas/, resumenes/ y resumen.md (generados por los scripts)
@@ -91,7 +107,7 @@ python3 analisis/00_preparar_datos.py     # ~7 GB de descarga; deja datos/train.
 python3 -m pytest tests/ -q
 
 # 3. Análisis, en orden (cada script tarda entre 10 segundos y 3 minutos)
-for s in analisis/0[1-7]_*.py; do python3 "$s"; done
+for s in analisis/0[1-8]_*.py; do python3 "$s"; done
 ```
 
 ## Limpieza de datos (detalle en `analisis/01_calidad_datos.py`)
