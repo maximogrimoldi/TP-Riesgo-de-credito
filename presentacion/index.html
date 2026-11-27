@@ -6,25 +6,26 @@
 <style>[hidden]{display:none!important} body{margin:0;font-size:14px}</style>
 <title>El default como opción barrera</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap">
 <style>
 /* Layout: escenario fijo de 1600×900 escalado a la ventana; una diapositiva visible por vez.
-   Mundo visual: terminal cuantitativa nocturna. Trayectorias en azul, default en rojo, benchmarks en ámbar. */
+   Mundo visual: el papel salmón de la prensa financiera. Tinta negra cálida, serif de diario para los títulos,
+   trayectorias en azul petróleo y el default en rojo clarete. Un solo aspecto, claro, pensado para proyector. */
 :root {
-  --bg: #0b1120;
-  --panel: #121a2e;
-  --fg: #e9edf5;
-  --muted: #8b95ab;
-  --grid: #1e2840;
-  --path: #5aa9ff;
-  --hit: #ff5d5d;
-  --amber: #f2b84b;
-  --teal: #45d0b8;
-  --gray: #7d879c;
-  --font-display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
-  --font-body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
-  color-scheme: dark;
+  --bg: #fcede0;
+  --panel: #f5dfcb;
+  --fg: #211b17;
+  --muted: #6f6157;
+  --grid: #ead4c0;
+  --path: #0d5c8c;
+  --hit: #990f3d;
+  --amber: #b06d0f;
+  --teal: #2c7a6b;
+  --gray: #9a8b7f;
+  --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-body: "Public Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Martian Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
 }
 html, body { height: 100%; }
 body {
@@ -43,10 +44,11 @@ body {
   display: grid; grid-template-rows: auto 1fr; gap: 28px;
 }
 .eyebrow {
-  font-family: var(--font-mono); font-size: 18px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+  font-family: var(--font-body); font-weight: 700; font-size: 17px; letter-spacing: .16em; text-transform: uppercase; color: var(--hit);
+  border-top: 2px solid var(--fg); padding-top: 12px; width: max-content;
 }
-h1, h2 { font-family: var(--font-display); font-weight: 700; margin: 0; text-wrap: balance; letter-spacing: -.01em; }
-h2 { font-size: 54px; line-height: 1.08; }
+h1, h2 { font-family: var(--font-display); font-weight: 600; margin: 0; text-wrap: balance; letter-spacing: -.005em; font-optical-sizing: auto; }
+h2 { font-size: 58px; line-height: 1.06; }
 .head { display: grid; gap: 10px; }
 .cols { display: grid; grid-template-columns: 470px 1fr; gap: 56px; min-height: 0; }
 .cols > * { min-width: 0; }
@@ -61,59 +63,59 @@ h2 { font-size: 54px; line-height: 1.08; }
   border-left: 3px solid var(--path); padding: 6px 0 6px 18px; font-size: 24px; line-height: 1.4;
 }
 .take.warn { border-left-color: var(--hit); }
-.big { font-family: var(--font-display); font-size: 88px; font-weight: 700; line-height: 1; color: var(--path); }
+.big { font-family: var(--font-display); font-size: 96px; font-weight: 600; line-height: 1; color: var(--path); }
 .big small { font-size: 28px; color: var(--muted); font-weight: 500; }
-.formula { font-family: var(--font-mono); font-size: 24px; background: var(--panel); padding: 14px 18px; border-radius: 6px; }
-.counters { display: grid; gap: 10px; font-family: var(--font-mono); font-size: 22px; font-variant-numeric: tabular-nums; }
+.formula { font-family: var(--font-mono); font-size: 21px; background: var(--panel); padding: 14px 18px; border-radius: 2px; }
+.counters { display: grid; gap: 10px; font-family: var(--font-mono); font-size: 18px; font-variant-numeric: tabular-nums; }
 .counter { display: flex; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--grid); padding-bottom: 8px; }
 .counter b { color: var(--hit); font-weight: 500; }
-.pdtab { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 16px; font-size: 22px; font-variant-numeric: tabular-nums; }
-.pdtab .th { font-size: 16px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; border-bottom: 1px solid var(--grid); padding-bottom: 6px; }
+.pdtab { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 16px; font-size: 19px; font-variant-numeric: tabular-nums; }
+.pdtab .th { font-family: var(--font-body); font-weight: 600; font-size: 15px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; border-bottom: 1px solid var(--grid); padding-bottom: 6px; }
 .pdtab b { color: var(--hit); font-weight: 500; }
 .counter span { color: var(--muted); }
 .viz { display: grid; align-content: start; gap: 14px; min-height: 0; }
-.vizcap { font-family: var(--font-mono); font-size: 17px; color: var(--muted); }
+.vizcap { font-family: var(--font-body); font-size: 17px; color: var(--muted); font-style: italic; }
 canvas { display: block; }
 svg text { font-family: var(--font-mono); }
 .btnrow { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 button, .ctl {
-  font: 500 18px var(--font-mono); color: var(--fg); background: var(--panel); border: 1px solid var(--grid);
-  border-radius: 6px; padding: 8px 14px; cursor: pointer;
+  font: 600 17px var(--font-body); color: var(--fg); background: transparent; border: 1.5px solid var(--fg);
+  border-radius: 2px; padding: 8px 14px; cursor: pointer;
 }
-button:hover { border-color: var(--path); }
+button:hover { background: var(--fg); color: var(--bg); }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--path); outline-offset: 2px; }
-.slider { display: grid; grid-template-columns: 150px 1fr 90px; align-items: center; gap: 14px; font-family: var(--font-mono); font-size: 19px; }
+.slider { display: grid; grid-template-columns: 150px 1fr 90px; align-items: center; gap: 14px; font-family: var(--font-body); font-size: 19px; }
 .slider input { width: 100%; accent-color: var(--path); }
-.slider output { text-align: right; color: var(--path); }
+.slider output { text-align: right; color: var(--path); font-family: var(--font-mono); font-size: 17px; }
 .chips { display: flex; flex-wrap: wrap; gap: 12px; }
-.chip { font-family: var(--font-mono); font-size: 18px; background: var(--panel); border-radius: 6px; padding: 10px 14px; }
+.chip { font-family: var(--font-mono); font-size: 16px; background: var(--panel); border-radius: 2px; padding: 10px 14px; }
 .chip b { color: var(--fg); font-weight: 500; }
-.verdict { background: var(--panel); border: 1px solid var(--hit); border-radius: 8px; padding: 16px 20px; font-size: 23px; line-height: 1.4; }
-.verdict .tag { font-family: var(--font-mono); font-size: 16px; letter-spacing: .12em; text-transform: uppercase; color: var(--hit); display: block; margin-bottom: 4px; }
-.legend { display: flex; flex-wrap: wrap; gap: 18px; font-family: var(--font-mono); font-size: 17px; color: var(--muted); }
+.verdict { background: var(--panel); border-left: 4px solid var(--hit); border-radius: 0; padding: 16px 20px; font-size: 23px; line-height: 1.4; }
+.verdict .tag { font-family: var(--font-body); font-weight: 700; font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: var(--hit); display: block; margin-bottom: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 18px; font-family: var(--font-body); font-size: 17px; color: var(--muted); }
 .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
 .dual { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
 .dual > div { display: grid; gap: 10px; min-width: 0; }
-.dual h3 { font-family: var(--font-display); font-size: 26px; margin: 0; font-weight: 500; }
+.dual h3 { font-family: var(--font-display); font-size: 28px; margin: 0; font-weight: 500; }
 /* Portada */
 #s1 { grid-template-rows: 1fr; padding: 0; }
 #s1 canvas { position: absolute; inset: 0; }
-#s1 .cover { position: relative; align-self: center; padding: 0 96px; display: grid; gap: 22px; max-width: 980px; }
-#s1 h1 { font-size: 92px; line-height: 1.02; }
-#s1 .sub { font-size: 32px; line-height: 1.35; color: var(--fg); }
-#s1 .meta { font-family: var(--font-mono); font-size: 19px; color: var(--muted); letter-spacing: .06em; }
+#s1 .cover { position: relative; align-self: center; padding: 0 96px; display: grid; gap: 22px; max-width: 860px; }
+#s1 h1 { font-size: 104px; line-height: 1.0; }
+#s1 .sub { font-family: var(--font-display); font-style: italic; font-weight: 500; font-size: 34px; line-height: 1.3; color: var(--fg); }
+#s1 .meta { font-family: var(--font-body); font-size: 19px; color: var(--muted); letter-spacing: .04em; }
 /* Cierre */
 .concl { display: grid; gap: 26px; max-width: 1240px; }
 .concl .row { display: grid; grid-template-columns: 64px 1fr; gap: 20px; font-size: 30px; line-height: 1.4; align-items: baseline; }
-.concl .n { font-family: var(--font-mono); font-size: 26px; color: var(--path); }
+.concl .n { font-family: var(--font-display); font-size: 40px; font-weight: 600; color: var(--hit); }
 /* Barra de control */
 #bar {
   position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 10px; justify-content: flex-end;
   padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
-  font-family: var(--font-mono); font-size: 14px; color: var(--muted); z-index: 5;
+  font-family: var(--font-body); font-size: 14px; color: var(--muted); z-index: 5;
 }
-#bar button { font-size: 14px; padding: 6px 10px; }
-#progress { position: fixed; left: 0; top: 0; height: 3px; background: var(--path); transition: width .3s; z-index: 6; }
+#bar button { font-size: 13px; padding: 5px 10px; border-width: 1px; }
+#progress { position: fixed; left: 0; top: 0; height: 4px; background: var(--hit); transition: width .3s; z-index: 6; }
 #notes {
   position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px));
   bottom: calc(56px + env(safe-area-inset-bottom, 0px)); background: var(--panel); border: 1px solid var(--grid); border-radius: 8px;
@@ -335,7 +337,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--path); outl
   function Sim(canvas, cfg) {
     const ctx = canvas.getContext('2d');
     let paths = [], hits = [], N = 0, last = 0, t0 = 0, raf = 0, timer = 0, alive = false;
-    const M = { l: 64, r: cfg.density ? 170 : 24, t: 16, b: 40 };
+    const M = Object.assign({ l: 64, r: cfg.density ? 170 : 24, t: 16, b: 40 }, cfg.margin || {});
     function size() {
       const dpr = Math.min(3, (window.devicePixelRatio || 1) * Math.max(1, stageScale));
       canvas.width = cfg.w * dpr; canvas.height = cfg.h * dpr;
@@ -359,14 +361,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--path); outl
     }
     function bg() {
       ctx.fillStyle = COL.bg; ctx.fillRect(0, 0, cfg.w, cfg.h);
-      ctx.font = '13px "IBM Plex Mono", monospace'; ctx.textBaseline = 'middle';
+      ctx.font = '12px "Martian Mono", monospace'; ctx.textBaseline = 'middle';
       // borde borroso: franja con intensidad según la densidad
       if (cfg.barrier.B0 !== undefined) {
         const { B0, sl } = cfg.barrier;
         for (let py = M.t; py < M.t + PH(); py += 2) {
           const v = cfg.y[1] - (py - M.t) / PH() * (cfg.y[1] - cfg.y[0]);
           const f = Math.exp(-0.5 * ((v - B0) / sl) ** 2);
-          ctx.globalAlpha = 0.28 * f; ctx.fillStyle = COL.hit; ctx.fillRect(M.l, py, PW(), 2);
+          ctx.globalAlpha = 0.2 * f; ctx.fillStyle = COL.hit; ctx.fillRect(M.l, py, PW(), 2);
         }
         ctx.globalAlpha = 1;
         // panel de densidad a la derecha
@@ -377,13 +379,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--path); outl
           ctx.lineTo(x0 + wD * Math.exp(-0.5 * ((v - B0) / sl) ** 2), py);
         }
         ctx.lineTo(x0, M.t + PH()); ctx.closePath();
-        ctx.globalAlpha = 0.35; ctx.fillStyle = COL.hit; ctx.fill(); ctx.globalAlpha = 1;
+        ctx.globalAlpha = 0.25; ctx.fillStyle = COL.hit; ctx.fill(); ctx.globalAlpha = 1;
         ctx.strokeStyle = COL.hit; ctx.lineWidth = 1.2; ctx.stroke();
         ctx.fillStyle = COL.hit; ctx.textAlign = 'left';
         ctx.fillText('dónde está', x0 + 8, M.t + 10);
         ctx.fillText('el borde', x0 + 8, M.t + 26);
       }
-      // grilla y ejes
+      // grilla y ejes (la portada no los lleva)
+      if (!cfg.bare) {
       ctx.strokeStyle = COL.grid; ctx.lineWidth = 1; ctx.fillStyle = COL.muted; ctx.textAlign = 'right';
       const step = (cfg.y[1] - cfg.y[0]) > 1 ? 0.25 : 0.1;
       for (let v = Math.ceil(cfg.y[0] / step) * step; v <= cfg.y[1] + 1e-9; v += step) {
@@ -394,6 +397,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--path); outl
       const tickEvery = cfg.T > 6 ? 2 : 1;
       for (let m = 0; m <= cfg.T; m += tickEvery) ctx.fillText(m, X(m * cfg.sub), M.t + PH() + 10);
       ctx.fillText('meses', M.l + PW() / 2, M.t + PH() + 24 > cfg.h - 14 ? cfg.h - 14 : M.t + PH() + 24);
+      }
       ctx.textBaseline = 'middle';
       // barrera fija
       if (cfg.barrier.B !== undefined) {
@@ -414,7 +418,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--path); outl
       const p = REDUCED || cfg.dur === 0 ? 1 : Math.min(1, (ts - t0) / cfg.dur);
       const cur = Math.floor(p * N);
       if (cur > last || last === 0) {
-        ctx.globalAlpha = cfg.alpha || 0.28; ctx.strokeStyle = COL.path; ctx.lineWidth = 1; ctx.beginPath();
+        ctx.globalAlpha = cfg.alpha || 0.3; ctx.strokeStyle = COL.path; ctx.lineWidth = 1; ctx.beginPath();
         for (const P of paths) {
           if (P.dead) continue;
           const end = P.hit >= 0 ? Math.min(cur, P.hit) : cur;
@@ -448,7 +452,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--path); outl
   // ── Gráficos SVG ─────────────────────────────────────────────────────────
   const NS = 'http://www.w3.org/2000/svg';
   function el(tag, a, parent) { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (parent) parent.appendChild(e); return e; }
-  function txt(parent, x, y, s, a = {}) { const t = el('text', Object.assign({ x, y, fill: COL.muted, 'font-size': 15 }, a), parent); t.textContent = s; return t; }
+  function txt(parent, x, y, s, a = {}) { const t = el('text', Object.assign({ x, y, fill: COL.muted, 'font-size': 13 }, a), parent); t.textContent = s; return t; }
   // Barras agrupadas: cats, series [{name, color, values}], log, yMin, yMax, ticks, fmtTick
   function bars(host, o) {
     const W = o.w || 960, H = o.h || 560, m = { l: 80, r: 20, t: 20, b: o.bottom || 60 };
@@ -468,9 +472,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--path); outl
         const y = Yp(v), base = Yp(o.log ? o.yMin : o.yMin);
         const r = el('rect', { x, y: base, width: bw - 4, height: 0, fill: s.color, rx: 2 }, svg);
         r.dataset.y = y; r.dataset.h = base - y;
-        if (s.label) txt(svg, x + (bw - 4) / 2, y - 8, s.label(v), { 'text-anchor': 'middle', fill: COL.fg, 'font-size': 14 });
+        if (s.label) txt(svg, x + (bw - 4) / 2, y - 8, s.label(v), { 'text-anchor': 'middle', fill: COL.fg, 'font-size': 12 });
       });
-      txt(svg, cx, m.t + ph + 26, c, { 'text-anchor': 'middle', fill: COL.fg, 'font-size': 16 });
+      txt(svg, cx, m.t + ph + 26, c, { 'text-anchor': 'middle', fill: COL.fg, 'font-size': 13 });
     });
     if (o.xLabel) txt(svg, m.l + pw / 2, H - 6, o.xLabel, { 'text-anchor': 'middle' });
     if (o.series.length > 1 || o.legend) {
@@ -547,7 +551,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--path); outl
   // ── 1 · Portada: árbol de trayectorias en bucle ──────────────────────────
   const cTitle = document.getElementById('c-title');
   const simTitle = Sim(cTitle, { w: 1600, h: 900, T: 12, sub: 12, sigma: 0.075, groups: [{ S0: 0.55, n: 260 }],
-    barrier: { B: 0.12 }, y: [-0.25, 1.35], dur: 7000, alpha: 0.22, seed: 3,
+    barrier: { B: 0.12 }, y: [-0.05, 1.2], dur: 7000, alpha: 0.2, seed: 3, bare: true, margin: { l: 900, r: 70, t: 110, b: 130 },
     onDone: () => simTitle.later(() => simTitle.start(Math.floor(Math.random() * 1e6)), 2200) });
   enter.s1 = () => simTitle.start(); leave.s1 = () => simTitle.stop();
 
