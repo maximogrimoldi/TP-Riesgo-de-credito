@@ -141,26 +141,52 @@ graficos.nota(fig, "Clientes de test. Izquierda: cada punto es un decil de riesg
                    "Derecha: la división depende de fijar la volatilidad en s_diff (ver tabla de perfil).")
 r.figura(fig, "barrera_borrosa", "calibración y descomposición de la incertidumbre")
 
-# ── Figura 2: la idea (para la primera diapositiva) ───────────────────────────
+# ── Figura 2: la idea, con los números reales ─────────────────────────────────
+# Todo a escala: trayectorias con la volatilidad REAL de P_2 (s_diff) durante el horizonte de 4 meses, y la
+# franja del borde con su incertidumbre calibrada (s_link). Es la imagen del resultado: el abanico de
+# movimiento es chico frente a lo que no sabemos sobre dónde está el borde.
 rng = np.random.default_rng(3)
 B0 = float(borrosa.params[0])
-fig, ax = plt.subplots(figsize=(10, 5.2))
-meses = np.arange(0, 13)
-for i in range(12):
-    camino = 0.45 + np.cumsum(np.r_[0, s_diff * 1.6 * rng.standard_normal(12)])
-    ax.plot(meses, camino, color=COLOR["principal"], alpha=0.55, lw=1.4)
-for k, a in [(2, 0.08), (1, 0.14), (0.5, 0.22)]:
+T = config.HORIZONTE_MESES
+fig, ax = plt.subplots(figsize=(10, 5.6))
+for k, a in [(2, 0.07), (1, 0.13), (0.5, 0.2)]:
     ax.axhspan(B0 - k * s_link, B0 + k * s_link, color=COLOR["falla"], alpha=a, lw=0)
 ax.axhline(B0, color=COLOR["falla"], lw=2, ls="--")
-ax.text(12.2, B0, "barrera\n(borrosa)", color=COLOR["falla"], va="center", fontsize=12)
-ax.plot(0, 0.45, "o", color=COLOR["dato"], ms=10)
-ax.text(0.2, 0.49, "cliente hoy (P_2)", fontsize=12)
-ax.set_xlim(0, 13.8); ax.set_ylim(B0 - 2 * s_link, 0.85)
-ax.set_xlabel("Meses"); ax.set_ylabel("Salud crediticia (P_2)"); graficos.coma(ax)
-ax.set_title("La idea: un paseo al azar hacia un borde que no vemos con nitidez")
-graficos.nota(fig, "Ilustración: trayectorias simuladas. La franja roja representa la incertidumbre sobre "
-                   "dónde está el umbral de quiebre de cada cliente.")
-r.figura(fig, "idea", "diagrama conceptual del modelo")
+ax.text(T + 0.15, B0, "borde medio\n(± incertidumbre\nde cada cliente)", color=COLOR["falla"], va="center",
+        fontsize=10.5, bbox=dict(facecolor="white", edgecolor="none", alpha=0.9, pad=2))
+meses = np.arange(0, T + 1)
+tt = np.linspace(0, T, 50)
+for S0_ in [0.15, 0.45, 0.8]:
+    ax.fill_between(tt, S0_ - 1.96 * s_diff * np.sqrt(tt), S0_ + 1.96 * s_diff * np.sqrt(tt),
+                    color=COLOR["principal"], alpha=0.18, lw=0)
+    for _ in range(6):
+        ax.plot(meses, S0_ + np.cumsum(np.r_[0, s_diff * rng.standard_normal(int(T))]),
+                color=COLOR["principal"], alpha=0.6, lw=1.2)
+    pd_ = float(borrosa.predecir(pd.DataFrame({"S0": [S0_], "T": [T]}))[0])
+    ax.plot(0, S0_, "o", color=COLOR["dato"], ms=8)
+    ax.text(-0.12, S0_, f"P_2 = {num(S0_, 2)}\nPD {num(pd_ * 100, 1)}%", ha="right", va="center", fontsize=10.5)
+ax.set_xlim(-1.3, T + 1.6); ax.set_ylim(B0 - 2.2 * s_link, 1.0)
+ax.set_xticks(range(0, int(T) + 1))
+ax.set_xlabel("Meses (horizonte de la etiqueta)"); ax.set_ylabel("Salud crediticia (P_2)"); graficos.coma(ax)
+ax.set_title("En 4 meses el cliente se mueve poco;\nlo que no sabemos es dónde está su borde")
+graficos.nota(fig, f"Todo a escala real: trayectorias y abanico (95%) con la volatilidad medida de P_2 "
+                   f"({num(s_diff, 3)} por mes); franjas del borde: ±0,5, ±1 y ±2 veces s_link = {num(s_link, 2)}. "
+                   "PD calculada con la barrera borrosa calibrada.")
+r.figura(fig, "idea", "el movimiento real del cliente contra la incertidumbre del borde, a escala")
+
+# ── Calibración en la cola: ¿sigue al probit también en los clientes más riesgosos? ──
+cortes_cola = [-1, -0.1, 0, 0.1, 0.2, 0.3, 0.5, 0.7, 1.01]
+etiquetas_cola = ["< −0,1", "−0,1 a 0", "0 a 0,1", "0,1 a 0,2", "0,2 a 0,3", "0,3 a 0,5", "0,5 a 0,7", "> 0,7"]
+g = pd.cut(te.S0, cortes_cola, right=False, labels=etiquetas_cola)
+base = pd.DataFrame({"g": g, "y": te.target.values, "w": te.w.values,
+                     **{m.nombre: pred[m.nombre] for m in (borrosa, probit, logit, spline)}})
+cola = base.groupby("g", observed=True).apply(lambda q: pd.Series({
+    "clientes": len(q), "% de la población": q.w.sum() / base.w.sum() * 100,
+    "observado %": np.average(q.y, weights=q.w) * 100,
+    **{n: np.average(q[n], weights=q.w) * 100 for n in (borrosa.nombre, probit.nombre, logit.nombre, spline.nombre)}}),
+    include_groups=False)
+cola.index.name = "nivel de P_2"
+r.tabla(cola, "cola", dec=2, titulo="PD media predicha vs default observado por nivel de P_2 (incluye la cola)")
 
 auc = tabla["AUC"]
 ec = tabla["Error calibración pp"]
@@ -169,8 +195,9 @@ r.conclusion(
     "construcción: los tres ordenan a los clientes por P_2. Lo que los distingue es la calibración.",
     f"La barrera borrosa calibra mejor que el logit lineal ({num(ec[borrosa.nombre], 2)} contra "
     f"{num(ec[logit.nombre], 2)} pp por decil), pero NO mejor que un probit sobre el nivel "
-    f"({num(ec[probit.nombre], 2)} pp), que tiene los mismos dos parámetros y ninguna opción detrás. Sus "
-    f"predicciones tienen correlación {num(corr_probit, 4)}: a 4 meses, la barrera borrosa ES casi exactamente "
+    f"({num(ec[probit.nombre], 2)} pp en este split; en 10 splits empatan, script 07), que tiene los mismos dos "
+    f"parámetros y ninguna opción detrás. Sus predicciones tienen correlación {num(corr_probit, 5)}: a 4 meses, "
+    "la barrera borrosa ES casi exactamente "
     "un probit. Su ventaja sobre el logit viene de la forma de la curva (normal en lugar de logística), no de la "
     f"opción. El spline calibra mejor que todos ({num(ec[spline.nombre], 2)} pp).",
     f"Con la volatilidad fijada en el movimiento real de P_2, la incertidumbre del umbral (s_link = "
@@ -191,6 +218,15 @@ r.conclusion(
     f"Funciona también con clientes de poca historia (AUC {num(cob.iloc[1]['AUC'], 3)}, PD "
     f"{num(cob.iloc[1]['PD media predicha %'], 2)}% vs {num(cob.iloc[1]['Default observado %'], 2)}% observado): "
     "el modelo solo necesita el nivel actual, así que cubre al 99,5% de los clientes.",
-    "Qué aporta entonces: no predice ni calibra mejor que un probit. Aporta una lectura estructural de esa misma "
-    "curva (un borde incierto y un cliente que se mueve poco) y la conclusión de que, con estos datos, el "
-    "riesgo a 4 meses se explica por dónde está cada cliente hoy y no por cuánto se mueve.")
+    f"En la cola sigue al probit: con P_2 < −0,1 predice {num(cola.iloc[0][borrosa.nombre], 0)}% contra "
+    f"{num(cola.iloc[0][probit.nombre], 0)}% del probit y {num(cola.iloc[0]['observado %'], 0)}% observado (el logit, "
+    f"{num(cola.iloc[0][logit.nombre], 0)}%). Comparte con el probit una sobreestimación en ese extremo, que es el "
+    f"{num(cola.iloc[0]['% de la población'], 2)}% de la población.",
+    "La idea de un umbral incierto con distribución normal no es nueva: es la interpretación original del probit "
+    "(Bliss, 1934: cada individuo tiene un umbral de tolerancia y 'cae' si lo supera). Lo que agrega la opción es "
+    "el movimiento del cliente y el horizonte, y eso es justamente lo que estos datos no identifican.",
+    "Qué aporta entonces: predice igual que un probit, de forma robusta (splits, subyacentes, poca historia, "
+    "cola). Lo que agrega es una regla en unidades del score: en 4 meses el cliente se mueve "
+    f"{num(mov, 2)}, frente a {num(s_link, 2)} de incertidumbre sobre su borde. A corto plazo, el riesgo es "
+    "dónde está cada cliente y no cuánto se mueve. Y da una PD coherente para cualquier horizonte, que acá queda "
+    "como supuesto explícito porque no se puede validar.")

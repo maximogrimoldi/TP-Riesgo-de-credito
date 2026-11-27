@@ -4,8 +4,10 @@ TP de Riesgo de Crédito (UdeSA). Modelamos la probabilidad de default de un cli
 (sin descuento) de una **opción barrera down-and-in**: su "salud crediticia" mensual camina al azar y el
 default ocurre si toca una barrera antes del vencimiento.
 
-**La idea en una línea:** cada cliente camina al azar cerca de un precipicio que no vemos con nitidez.
-La barrera es *borrosa*: no sabemos exactamente dónde está el umbral de quiebre de cada persona.
+**La idea en una línea:** cada cliente se mueve al azar cerca de un borde que no vemos con nitidez.
+La barrera es *borrosa*: no sabemos exactamente dónde está el umbral de quiebre de cada persona. El resultado
+es que, a 4 meses, el cliente se mueve poco (0,07) frente a lo que no sabemos de su borde (0,27): el riesgo
+de corto plazo es **dónde está** cada cliente, no cuánto se mueve.
 
 ## Resultado principal
 
@@ -33,8 +35,11 @@ La barrera es *borrosa*: no sabemos exactamente dónde está el umbral de quiebr
 - **Horizontes:** calibrada a 4 meses no se desborda a 6, 8 y 10 meses (la clásica sí), pero entre el 48% y
   el 65% de su PD ya está en T = 0. Con estos datos no se puede validar la estructura temporal: la etiqueta
   es siempre la misma ventana final y todos los clientes sobrevivieron hasta ahí.
-- **Aporte:** no predice ni calibra mejor que un probit. Le da a esa curva una lectura estructural (un borde
-  incierto y un cliente que se mueve poco), con sus límites explícitos.
+- **Robustez:** predice igual que un probit en 10 splits, con otros subyacentes, con clientes de poca historia
+  y en la cola (con `P_2` < −0,1: 68% la borrosa, 67% el probit, 79% el logit, 60% observado).
+- **Interpretación:** un umbral incierto con distribución normal es la lectura original del probit (Bliss,
+  1934). Lo que agrega la opción es una regla en unidades del score (movimiento real contra incertidumbre del
+  borde) y una PD coherente para cualquier horizonte, que acá queda como supuesto explícito.
 
 ### Uso como alerta temprana (script 08, protocolo pre-registrado)
 
@@ -130,6 +135,7 @@ for s in analisis/0[1-8]_*.py; do python3 "$s"; done
 
 ## Referencias
 
+- Bliss, C. I. (1934). The method of probits. *Science* 79(2037), 38–39.
 - Merton, R. C. (1974). On the pricing of corporate debt: the risk structure of interest rates. *Journal of Finance* 29(2), 449–470.
 - Black, F. y Cox, J. C. (1976). Valuing corporate securities: some effects of bond indenture provisions. *Journal of Finance* 31, 351–367.
 - Broadie, M., Glasserman, P. y Kou, S. (1997). A continuity correction for discrete barrier options. *Mathematical Finance* 7(4), 325–349.
