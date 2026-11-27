@@ -590,8 +590,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--path); outl
     const len = Math.hypot(xs(12.5) - xs(0), ys(RUIDO) - ys(RUIDO + S_DIFF ** 2 * 12.5));
     line.setAttribute('stroke-dasharray', len);
     const dots = VARIO.map((v, i) => el('circle', { cx: xs(i + 1), cy: ys(v), r: 8, fill: COL.fg }, svg));
-    txt(svg, xs(9.3), ys(0.0172), 'pendiente = σ² → σ = 0,037 por mes', { fill: COL.path, 'font-size': 17 });
-    txt(svg, xs(0.3), ys(0.0032), 'ruido de medición (no se acumula)', { fill: COL.muted, 'font-size': 14 });
+    // anotaciones en las zonas vacías: arriba a la izquierda y debajo de la recta
+    txt(svg, xs(0.35), ys(0.0182), 'pendiente = σ²  →  σ = 0,037 por mes', { fill: COL.path, 'font-size': 16 });
+    el('circle', { cx: xs(0), cy: ys(RUIDO), r: 6, fill: COL.bg, stroke: COL.muted, 'stroke-width': 2 }, svg);
+    txt(svg, xs(0.35), ys(0.0006), 'ordenada = ruido de medición (no se acumula)', { fill: COL.muted, 'font-size': 13 });
     enter.s4 = () => {
       line.style.transition = 'none'; line.setAttribute('stroke-dashoffset', REDUCED ? 0 : len);
       dots.forEach(d => { d.style.transition = 'none'; d.style.opacity = REDUCED ? 1 : 0; });
