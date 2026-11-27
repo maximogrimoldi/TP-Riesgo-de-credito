@@ -86,4 +86,11 @@ vida bajo IFRS 9). Eso requiere datos con fecha de default.
 
 ## Desvíos
 
-(ninguno todavía)
+1. **(Antes de correr con datos reales.)** Al testear el código con paseos simulados, la corrección BGK de
+   B2 subestima mucho el cruce con pocas fechas de monitoreo (a 1 mes: 0,98% contra 2,27% exacto; a 6 meses
+   el error baja a ~1 pp). BGK es una aproximación para muchas fechas de monitoreo y acá hay de 1 a 6.
+   **B2 se mantiene como modelo principal tal como se registró, y el veredicto se calcula con él.** Se agrega
+   una variante secundaria **B2d**: mismo σ que B2, con la probabilidad EXACTA de cruce para monitoreo
+   mensual (iteración numérica mes a mes; test contra simulación en `tests/test_alertas.py`). B2d se reporta
+   aparte y cualquier conclusión que dependa de ella se marca como exploratoria. La decisión se toma solo
+   con datos simulados, sin haber mirado ningún resultado sobre P_2.
