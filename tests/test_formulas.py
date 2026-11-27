@@ -9,8 +9,7 @@ import numpy as np
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from barrera.modelos import (prob_barrera, prob_barrera_borrosa, prob_digital,  # noqa: E402
-                             prob_digital_borrosa)
+from barrera.modelos import prob_barrera, prob_barrera_borrosa  # noqa: E402
 
 RNG = np.random.default_rng(0)
 
@@ -25,8 +24,8 @@ def simular_minimo(S0, mu, sigma, T, pasos, n=20_000):
     return minimo, x
 
 
-def test_ejemplos_del_handoff():
-    """S0 = 75, B = 50, T = 12: clientes A–D del documento original."""
+def test_ejemplos_ilustrativos():
+    """S0 = 75, B = 50, T = 12: cuatro clientes de ejemplo con distinta tendencia y volatilidad."""
     p = prob_barrera(25, np.array([1, 0, -1, 0]), np.array([4, 4, 4, 8]), 12)
     assert np.allclose(p, [0.011, 0.071, 0.260, 0.367], atol=0.001)
 
@@ -43,18 +42,6 @@ def test_barrera_contra_simulacion():
     assert prob_barrera(S0 - B, mu, sigma, T) == pytest.approx(sim, abs=0.015)
 
 
-def test_digital_contra_simulacion():
-    S0, B, mu, sigma, T = 1.0, 0.0, -0.3, 1.0, 1.0
-    _, final = simular_minimo(S0, mu, sigma, T, pasos=50)
-    assert prob_digital(S0 - B, mu, sigma, T) == pytest.approx((final <= B).mean(), abs=0.01)
-
-
-def test_barrera_mayor_que_digital():
-    """Tocar la barrera en algún momento es más probable que estar debajo al final."""
-    d = np.linspace(0.1, 3, 20)
-    assert np.all(prob_barrera(d, 0.0, 1.0, 1.0) >= prob_digital(d, 0.0, 1.0, 1.0))
-
-
 def test_borrosa_sin_borrosidad_es_la_clasica():
     S0 = np.array([0.3, 0.6, 0.9])
     p_b = prob_barrera_borrosa(S0, B0=0.1, s_link=1e-6, s_diff=0.05, T=4.0)
@@ -68,13 +55,6 @@ def test_barrera_borrosa_contra_simulacion():
     B = B0 + s_link * RNG.standard_normal(len(minimo))
     sim = (minimo <= B).mean()
     assert prob_barrera_borrosa(np.array([S0]), B0, s_link, s_diff, T)[0] == pytest.approx(sim, abs=0.01)
-
-
-def test_digital_borrosa_contra_simulacion():
-    S0, B0, s_link, s_diff, T = 0.5, 0.0, 0.2, 0.1, 4.0
-    final = S0 + s_diff * np.sqrt(T) * RNG.standard_normal(200_000)
-    B = B0 + s_link * RNG.standard_normal(200_000)
-    assert prob_digital_borrosa(S0, B0, s_link, s_diff, T) == pytest.approx((final <= B).mean(), abs=0.005)
 
 
 def test_correccion_bgk_acerca_al_monitoreo_mensual():

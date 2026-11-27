@@ -86,29 +86,6 @@ p0 = borrosa.predecir(te.assign(T=1e-9))
 parte_estatica = float(np.average(p0, weights=te.w) / np.average(pred[borrosa.nombre], weights=te.w))
 r.dato("Parte de la PD media que ya está en T = 0 (no depende del horizonte)", parte_estatica * 100, 0, "%")
 
-# ── Sensibilidad: ¿y si el cliente se mueve más cerca del borde? (script 03) ──
-# P_2 se mueve más en la zona baja, que es donde está la barrera. Rehacemos el modelo con la volatilidad de esa
-# zona en lugar de la común, para ver si la conclusión "el riesgo es sobre todo el umbral" depende de eso.
-r.paso("rehaciendo la barrera borrosa con la volatilidad de la zona baja")
-pn = series.movimiento_por_nivel(panel, datos.clientes_completos(panel) & train_ids, [-1, 0, 0.1, 0.2])
-s_zona = float(np.sqrt(np.average(pn["σ mensual"] ** 2, weights=pn.filas)))
-zona = modelos.barrera_borrosa(s_zona)
-zona.nombre = "Barrera borrosa (σ de la zona baja)"
-zona.ajustar(tr)
-p_zona = zona.predecir(te)
-s_link_z = float(np.exp(zona.params[1]))
-mov_z = s_zona * np.sqrt(config.HORIZONTE_MESES)
-sens = pd.DataFrame({
-    "σ común (s_diff)": {"σ mensual": s_diff, "B0": float(borrosa.params[0]), "s_link": s_link,
-                         "parte del umbral %": parte_umbral * 100,
-                         **{k: evaluacion.evaluar(pred[borrosa.nombre], te)[k] for k in ("AUC", "Error calibración pp")}},
-    "σ de la zona baja (P_2 < 0,2)": {"σ mensual": s_zona, "B0": float(zona.params[0]), "s_link": s_link_z,
-                                      "parte del umbral %": s_link_z ** 2 / (s_link_z ** 2 + mov_z ** 2) * 100,
-                                      **{k: evaluacion.evaluar(p_zona, te)[k] for k in ("AUC", "Error calibración pp")}},
-}).T
-r.tabla(sens, "sensibilidad_volatilidad", dec=3,
-        titulo="Sensibilidad: la misma barrera borrosa con la volatilidad de la zona donde está el borde")
-
 # ── Cobertura: clientes con poca historia (el modelo solo necesita el nivel actual) ──
 r.paso("evaluando sobre clientes con 1 a 5 resúmenes")
 pocos = panel.dropna(subset=[config.VARIABLE]).groupby("customer_ID").agg(
@@ -205,14 +182,12 @@ r.conclusion(
     f"{num(parte_umbral * 100, 0)}% sería 'dónde está el borde'. Pero los datos no deciden esa división: "
     f"fijando la volatilidad entre {plano.index[0]} y {plano.index[-1]}, el ajuste es prácticamente el mismo y "
     f"la parte del umbral va de {num(plano['parte del umbral %'].min(), 0)}% a "
-    f"{num(plano['parte del umbral %'].max(), 0)}%. El {num(parte_umbral * 100, 0)}% es una consecuencia de usar "
+    f"{num(plano['parte del umbral %'].max(), 0)}% (el rango incluye la volatilidad de la zona baja, 1,5 veces "
+    f"s_diff según el script 03). El {num(parte_umbral * 100, 0)}% es una consecuencia de usar "
     "la volatilidad observada, no una medición. Lo que sí muestran los datos es que a 4 meses la dinámica no "
     f"hace falta: el mejor ajuste se logra con la volatilidad más chica probada ({perfil['logloss test'].idxmin()}).",
     f"Coherente con eso, el {num(parte_estatica * 100, 0)}% de la PD media ya está en T = 0: son clientes cuya "
     "barrera, para el modelo, ya quedó por encima de su nivel actual. Esa parte no cambia con el horizonte.",
-    f"Usar la volatilidad de la zona baja ({num(s_zona, 3)} por mes, donde P_2 se mueve más) tampoco cambia el "
-    f"ajuste: el umbral explicaría el {num(sens.iloc[1]['parte del umbral %'], 0)}% y el error de calibración "
-    f"queda en {num(sens.iloc[1]['Error calibración pp'], 2)} pp.",
     "Sumar la tendencia de cada cliente no ayuda en el total: aunque en el peor decil de nivel informa (script 02), "
     "extrapolarla en línea recta con una pendiente estimada con pocos meses agrega ruido.",
     f"Funciona también con clientes de poca historia (AUC {num(cob.iloc[1]['AUC'], 3)}, PD "

@@ -8,7 +8,7 @@ COLOR = {
     "principal": "#1f5aa6",   # barrera borrosa (el modelo del TP)
     "referencia": "#8a8a8a",  # logit
     "falla": "#c0392b",       # barrera clásica
-    "alterno": "#e08e0b",     # digital, variantes
+    "alterno": "#e08e0b",     # probit, variantes
     "dato": "#2b2b2b",        # observado
 }
 

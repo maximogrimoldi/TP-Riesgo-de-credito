@@ -114,7 +114,8 @@ r.conclusion(
     f"{num(mas3 / 0.0027, 0)} veces más frecuentes que en una normal): además del paseo al azar hay saltos.",
     f"El paso no es igual en todos los niveles: cerca del borde (P_2 < 0,2) es {num(s_zona, 3)} por mes, "
     f"{num(s_zona / s_diff, 1)} veces la s_diff común, y cerca del tope es menor. La volatilidad única es una "
-    "simplificación; el script 05 mide si cambia las conclusiones.",
+    "simplificación, pero no cambia el ajuste: el script 05 muestra que cualquier volatilidad entre 0,25 y "
+    "2 veces s_diff ajusta igual.",
     "Además hay algo de vuelta a la media en los extremos: desde P_2 < 0 el cambio medio es "
     f"+{num(pn['cambio medio a 1 mes'].iloc[0], 3)} por mes y desde el tope, {num(pn['cambio medio a 1 mes'].iloc[-1], 3)}. "
     "En el medio, donde está casi toda la población, el cambio medio es prácticamente cero, como supone el modelo.")

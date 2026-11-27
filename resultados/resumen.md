@@ -272,7 +272,7 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 - La varianza del cambio crece casi exactamente en línea recta con el horizonte (R² 0,999): en escalas de meses, P_2 se comporta como un browniano. Eso habilita la matemática de la opción.
 - El paso típico es chico: s_diff = 0,037 por mes, con P_2 entre 0 y 1. Este número NO se ajusta a los defaults: es el movimiento real del puntaje, y es el que usa el modelo.
 - Los cambios tienen colas pesadas (curtosis 16; los movimientos de más de 3 desvíos son 8 veces más frecuentes que en una normal): además del paseo al azar hay saltos.
-- El paso no es igual en todos los niveles: cerca del borde (P_2 < 0,2) es 0,056 por mes, 1,5 veces la s_diff común, y cerca del tope es menor. La volatilidad única es una simplificación; el script 05 mide si cambia las conclusiones.
+- El paso no es igual en todos los niveles: cerca del borde (P_2 < 0,2) es 0,056 por mes, 1,5 veces la s_diff común, y cerca del tope es menor. La volatilidad única es una simplificación, pero no cambia el ajuste: el script 05 muestra que cualquier volatilidad entre 0,25 y 2 veces s_diff ajusta igual.
 - Además hay algo de vuelta a la media en los extremos: desde P_2 < 0 el cambio medio es +0,018 por mes y desde el tope, -0,010. En el medio, donde está casi toda la población, el cambio medio es prácticamente cero, como supone el modelo.
 
 ---
@@ -371,15 +371,6 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 - Rango de volatilidades con ajuste a menos de 0,1% del mejor: **0,25 × s_diff a 2 × s_diff (parte del umbral: 75% a 100%)**
 - Parte de la PD media que ya está en T = 0 (no depende del horizonte): **65%**
 
-**Sensibilidad: la misma barrera borrosa con la volatilidad de la zona donde está el borde**
-
-
-|  | σ mensual | B0 | s_link | parte del umbral % | AUC | Error calibración pp |
-|---|---|---|---|---|---|---|
-| σ común (s_diff) | 0,037 | -0,095 | 0,275 | 93,118 | 0,921 | 0,309 |
-| σ de la zona baja (P_2 < 0,2) | 0,056 | -0,124 | 0,269 | 85,164 | 0,921 | 0,311 |
-
-
 **Cobertura: la misma barrera (calibrada con 6+) sobre clientes con poca historia**
 
 
@@ -431,9 +422,8 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 
 - El AUC de la barrera borrosa (0,921) es idéntico al del logit y al del probit por construcción: los tres ordenan a los clientes por P_2. Lo que los distingue es la calibración.
 - La barrera borrosa calibra mejor que el logit lineal (0,31 contra 0,63 pp por decil), pero NO mejor que un probit sobre el nivel (0,23 pp en este split; en 10 splits empatan, script 07), que tiene los mismos dos parámetros y ninguna opción detrás. Sus predicciones tienen correlación 0,99999: a 4 meses, la barrera borrosa ES casi exactamente un probit. Su ventaja sobre el logit viene de la forma de la curva (normal en lugar de logística), no de la opción. El spline calibra mejor que todos (0,11 pp).
-- Con la volatilidad fijada en el movimiento real de P_2, la incertidumbre del umbral (s_link = 0,27) es mucho mayor que lo que el cliente se mueve en 4 meses (0,07): el 93% sería 'dónde está el borde'. Pero los datos no deciden esa división: fijando la volatilidad entre 0,25 × s_diff y 2 × s_diff, el ajuste es prácticamente el mismo y la parte del umbral va de 75% a 100%. El 93% es una consecuencia de usar la volatilidad observada, no una medición. Lo que sí muestran los datos es que a 4 meses la dinámica no hace falta: el mejor ajuste se logra con la volatilidad más chica probada (0,25 × s_diff).
+- Con la volatilidad fijada en el movimiento real de P_2, la incertidumbre del umbral (s_link = 0,27) es mucho mayor que lo que el cliente se mueve en 4 meses (0,07): el 93% sería 'dónde está el borde'. Pero los datos no deciden esa división: fijando la volatilidad entre 0,25 × s_diff y 2 × s_diff, el ajuste es prácticamente el mismo y la parte del umbral va de 75% a 100% (el rango incluye la volatilidad de la zona baja, 1,5 veces s_diff según el script 03). El 93% es una consecuencia de usar la volatilidad observada, no una medición. Lo que sí muestran los datos es que a 4 meses la dinámica no hace falta: el mejor ajuste se logra con la volatilidad más chica probada (0,25 × s_diff).
 - Coherente con eso, el 65% de la PD media ya está en T = 0: son clientes cuya barrera, para el modelo, ya quedó por encima de su nivel actual. Esa parte no cambia con el horizonte.
-- Usar la volatilidad de la zona baja (0,056 por mes, donde P_2 se mueve más) tampoco cambia el ajuste: el umbral explicaría el 85% y el error de calibración queda en 0,31 pp.
 - Sumar la tendencia de cada cliente no ayuda en el total: aunque en el peor decil de nivel informa (script 02), extrapolarla en línea recta con una pendiente estimada con pocos meses agrega ruido.
 - Funciona también con clientes de poca historia (AUC 0,835, PD 2,67% vs 2,79% observado): el modelo solo necesita el nivel actual, así que cubre al 99,5% de los clientes.
 - En la cola sigue al probit: con P_2 < −0,1 predice 68% contra 67% del probit y 60% observado (el logit, 79%). Comparte con el probit una sobreestimación en ese extremo, que es el 0,08% de la población.
@@ -457,7 +447,6 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 |---|---|---|---|---|---|
 | Barrera borrosa | 1,47 | 1,62 | 1,75 | 1,89 | 1,47 |
 | Barrera clásica (σ común) | 1,45 | 3,39 | 5,87 | 8,67 | 1,47 |
-| Digital borrosa | 1,47 | 1,54 | 1,58 | 1,66 | 1,47 |
 | Logit calibrado a 4 meses (ignora T) | 1,47 | 1,46 | 1,43 | 1,41 | 1,47 |
 | Logit reentrenado para cada horizonte (techo) | 1,47 | 1,48 | 1,47 | 1,47 | 1,47 |
 
@@ -469,7 +458,6 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 |---|---|---|---|---|
 | Barrera borrosa | 0,924 | 0,913 | 0,903 | 0,894 |
 | Barrera clásica (σ común) | 0,922 | 0,904 | 0,887 | 0,863 |
-| Digital borrosa | 0,924 | 0,913 | 0,903 | 0,894 |
 | Logit calibrado a 4 meses (ignora T) | 0,924 | 0,913 | 0,903 | 0,894 |
 | Logit reentrenado para cada horizonte (techo) | 0,924 | 0,913 | 0,903 | 0,894 |
 
@@ -481,7 +469,6 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 |---|---|---|---|---|
 | Barrera borrosa | 0,23 | 0,56 | 0,77 | 0,96 |
 | Barrera clásica (σ común) | 0,28 | 3,16 | 6,43 | 9,79 |
-| Digital borrosa | 0,23 | 0,52 | 0,60 | 0,66 |
 | Logit calibrado a 4 meses (ignora T) | 0,61 | 0,84 | 0,88 | 0,93 |
 | Logit reentrenado para cada horizonte (techo) | 0,61 | 0,69 | 0,66 | 0,66 |
 
@@ -504,7 +491,6 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 
 - La barrera clásica, que necesitaba inflar la volatilidad, se desborda al alargar el plazo: a 10 meses predice 8,7% contra 1,5% observado. La volatilidad inventada se multiplica por √T, y además ordena peor.
 - La barrera borrosa no se desborda (1,89% a 10 meses, error de calibración 0,96 pp, parecido al del logit que ignora el horizonte: 0,93 pp). Pero no es porque acierte cómo crece el riesgo: entre el 48% y el 65% de su PD ya está en T = 0 y no depende del plazo, así que crece poco con el horizonte y se comporta parecido al logit.
-- La digital borrosa calibra algo mejor a plazos largos (0,66 pp), por la misma razón: crece todavía menos con T.
 - Límite: este test no puede validar la estructura temporal. Al recortar la historia, la etiqueta sigue siendo 'default en los 4 meses posteriores a marzo de 2018', y todos los clientes sobrevivieron hasta entonces. El modelo predice 'tocar el borde en cualquier momento antes de T'; lo observado es 'caer en una ventana al final, habiendo sobrevivido antes'. Por eso la tasa observada no cambia con el horizonte. El test descarta modelos que exageran (la clásica), pero no prueba nada sobre la barrera borrosa.
 
 ---
@@ -545,7 +531,7 @@ Generado automáticamente por los scripts de `analisis/`. No editar a mano.
 | B_9 | 0,832 | 0,830 | 0,888 | 1,129 | 1,206 | 0,509 | 0,051 | 0,626 | -1,647 | 97,460 |
 
 
-![descomposición de la incertidumbre por subyacente y calibración por split](figuras/07_robustez.png)
+![calibración por subyacente y por split](figuras/07_robustez.png)
 
 
 **Qué significa.**

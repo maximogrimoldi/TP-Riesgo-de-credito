@@ -75,10 +75,13 @@ r.tabla(ov, "otras_variables", dec=3, titulo="(b) Otras variables como subyacent
 # ── Figura ─────────────────────────────────────────────────────────────────────
 fig, (a1, a2) = plt.subplots(1, 2, figsize=(13, 5))
 x = np.arange(len(ov))
-a1.bar(x - 0.2, ov["parte umbral %"], 0.4, color=COLOR["principal"], label="Incertidumbre del umbral")
-a1.bar(x + 0.2, 100 - ov["parte umbral %"], 0.4, color=COLOR["alterno"], label="Movimiento en 4 meses")
-a1.set_xticks(x, ov.index); a1.set_ylim(0, 110); a1.set_ylabel("% de la incertidumbre total")
-a1.set_title("Con la volatilidad observada fija,\nel umbral domina en todos"); a1.legend(loc="center right", fontsize=10)
+for k, (nombre, col, color) in enumerate([("Logit lineal", "error calib. logit (pp)", COLOR["referencia"]),
+                                          ("Probit", "error calib. probit (pp)", COLOR["alterno"]),
+                                          ("Barrera borrosa", "error calib. borrosa (pp)", COLOR["principal"]),
+                                          ("Spline", "error calib. spline (pp)", COLOR["dato"])]):
+    a1.bar(x + (k - 1.5) * 0.2, ov[col], 0.2, color=color, label=nombre)
+a1.set_xticks(x, ov.index); a1.set_ylabel("Error de calibración (pp por decil)"); graficos.coma(a1)
+a1.set_title("Con cada subyacente, la borrosa\ncalibra parecido al probit"); a1.legend(loc="upper left", fontsize=10)
 for nombre, col, color, mk in [("Logit lineal", "error calib. logit (pp)", COLOR["referencia"], "s"),
                                ("Probit", "error calib. probit (pp)", COLOR["alterno"], "v"),
                                ("Barrera borrosa", "error calib. borrosa (pp)", COLOR["principal"], "o"),
@@ -86,11 +89,10 @@ for nombre, col, color, mk in [("Logit lineal", "error calib. logit (pp)", COLOR
     a2.plot(sp.index, sp[col], marker=mk, color=color, label=nombre)
 a2.set_xlabel("Split"); a2.set_ylabel("Error de calibración (pp por decil)"); a2.set_xticks(sp.index)
 a2.set_ylim(0, 1.05); graficos.coma(a2)
-a2.set_title(f"P_2 en {config.N_SPLITS_ROBUSTEZ} splits: calibración estable"); a2.legend(loc="upper right", fontsize=10)
+a2.set_title(f"P_2 en {config.N_SPLITS_ROBUSTEZ} splits: calibración estable")
 graficos.nota(fig, "Cada split reparte los clientes en train (70%) y test (30%) con otra semilla; "
-                   "el variograma y la calibración se rehacen en cada uno. Izquierda: la división depende de "
-                   "fijar la volatilidad (script 05).")
-r.figura(fig, "robustez", "descomposición de la incertidumbre por subyacente y calibración por split")
+                   "el variograma y la calibración se rehacen en cada uno.")
+r.figura(fig, "robustez", "calibración por subyacente y por split")
 
 gana = int(sp["borrosa calibra mejor que logit"].sum())
 gana_p = int(sp["borrosa calibra mejor que probit"].sum())

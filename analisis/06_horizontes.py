@@ -38,7 +38,7 @@ r.dato("Clientes con 13 resúmenes completos", len(C[13]))
 
 r.paso("calibrando con la historia completa (j = 13, T = 4)")
 tr13 = C[13][C[13].train]; tr13.attrs = C[13].attrs
-fijos = [modelos.barrera_clasica("comun"), modelos.barrera_borrosa(s_diff), modelos.digital_borrosa(s_diff),
+fijos = [modelos.barrera_clasica("comun"), modelos.barrera_borrosa(s_diff),
          modelos.Logit(["S0"], nombre="Logit calibrado a 4 meses (ignora T)")]
 for m in fijos:
     m.ajustar(tr13)
@@ -68,7 +68,7 @@ r.tabla(est, "parte_estatica", dec=0,
 
 # ── Figura ─────────────────────────────────────────────────────────────────────
 estilos = {fijos[0].nombre: (COLOR["falla"], "o", "-"), fijos[1].nombre: (COLOR["principal"], "o", "-"),
-           fijos[2].nombre: (COLOR["alterno"], "^", "-"), fijos[3].nombre: (COLOR["referencia"], "s", "-"),
+           fijos[2].nombre: (COLOR["referencia"], "s", "-"),
            "Logit reentrenado para cada horizonte (techo)": (COLOR["dato"], "", ":")}
 fig, (a1, a2) = plt.subplots(1, 2, figsize=(13.5, 5.4))
 for nombre, (color, mk, ls) in estilos.items():
@@ -81,7 +81,7 @@ a1.text(3.9, obs * 0.82, "default observado", va="top", fontsize=10)
 a1.set_xlabel("Horizonte (meses)"); a1.set_ylabel("PD media predicha (%)")
 a1.set_title("Calibrado a 4 meses, usado a más plazo"); a1.set_xticks([4, 6, 8, 10])
 a2.set_xlabel("Horizonte (meses)"); a2.set_ylabel("AUC")
-a2.set_title("Capacidad de ordenar\n(borrosa, digital y logits: idénticos, todos ordenan por P_2)", fontsize=12)
+a2.set_title("Capacidad de ordenar\n(borrosa y logits: idénticos, todos ordenan por P_2)", fontsize=12)
 graficos.coma(a1); graficos.coma(a2)
 a2.set_xticks([4, 6, 8, 10])
 fig.legend(loc="lower center", ncol=3, fontsize=10, bbox_to_anchor=(0.5, 0.0))
@@ -98,11 +98,9 @@ r.conclusion(
     "multiplica por √T, y además ordena peor.",
     f"La barrera borrosa no se desborda ({num(pd10[fijos[1].nombre], 2)}% a 10 meses, error de calibración "
     f"{num(ec10[fijos[1].nombre], 2)} pp, parecido al del logit que ignora el horizonte: "
-    f"{num(ec10[fijos[3].nombre], 2)} pp). Pero no es porque acierte cómo crece el riesgo: entre el "
+    f"{num(ec10[fijos[2].nombre], 2)} pp). Pero no es porque acierte cómo crece el riesgo: entre el "
     f"{num(min(estatica.values()), 0)}% y el {num(max(estatica.values()), 0)}% de su PD ya está en T = 0 y no "
     "depende del plazo, así que crece poco con el horizonte y se comporta parecido al logit.",
-    f"La digital borrosa calibra algo mejor a plazos largos ({num(ec10[fijos[2].nombre], 2)} pp), por la misma "
-    "razón: crece todavía menos con T.",
     "Límite: este test no puede validar la estructura temporal. Al recortar la historia, la etiqueta sigue "
     "siendo 'default en los 4 meses posteriores a marzo de 2018', y todos los clientes sobrevivieron hasta "
     "entonces. El modelo predice 'tocar el borde en cualquier momento antes de T'; lo observado es 'caer en una "

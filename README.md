@@ -1,13 +1,24 @@
-# La mora como opción barrera
+# El default como opción barrera
 
-TP de Riesgo de Crédito (UdeSA). Modelamos la probabilidad de default de un cliente como el precio
-(sin descuento) de una **opción barrera down-and-in**: su "salud crediticia" mensual camina al azar y el
-default ocurre si toca una barrera antes del vencimiento.
+TP de Riesgo de Crédito (UdeSA). **Pregunta:** ¿un modelo estructural de opciones, como los de Merton (1974) y
+Black y Cox (1976) para empresas, aporta algo en crédito de consumo? Modelamos la probabilidad de default de un
+cliente de tarjeta como el precio (sin descuento) de una **opción barrera down-and-in**: su "salud crediticia"
+mensual (`P_2`, de AMEX) se mueve al azar y el cliente cae si toca una barrera antes del vencimiento. La consigna
+está en [`CONSIGNA.md`](CONSIGNA.md).
 
-**La idea en una línea:** cada cliente se mueve al azar cerca de un borde que no vemos con nitidez.
-La barrera es *borrosa*: no sabemos exactamente dónde está el umbral de quiebre de cada persona. El resultado
-es que, a 4 meses, el cliente se mueve poco (0,07) frente a lo que no sabemos de su borde (0,27): el riesgo
-de corto plazo es **dónde está** cada cliente, no cuánto se mueve.
+**Respuesta corta:**
+1. La versión de libro **falla**: para explicar los defaults necesita inventar ~5 veces la volatilidad real.
+2. Con un umbral incierto (barrera *borrosa*) **ajusta, y predice igual que un probit**, de forma robusta. A
+   4 meses el cliente se mueve poco (0,07) frente a lo que no sabemos de su borde (0,27): el riesgo de corto plazo
+   es **dónde está** cada cliente, no cuánto se mueve.
+3. Como herramienta de **alerta temprana** (probabilidad de cruzar un umbral que fija el banco), un test
+   pre-registrado muestra que **una matriz de transición es mejor**.
+
+**Relación con la literatura.** de Andrade y Thomas (2007) ya propusieron modelos estructurales para crédito
+de consumo, usando un score de bureau como medida de solvencia; acá se testea esa idea contra benchmarks
+estadísticos con datos de comportamiento mensuales. El resultado se parece al de Bharath y Shumway (2008) para
+empresas: la forma funcional del modelo de Merton sirve para predecir, pero el modelo no agrega información
+propia. Y el umbral incierto con distribución normal es la interpretación original del probit (Bliss, 1934).
 
 ## Resultado principal
 
@@ -61,7 +72,8 @@ correr ([`PROTOCOLO_08.md`](PROTOCOLO_08.md)); los desvíos están documentados 
 - `P_2` es anónima; podría ser un puntaje interno de AMEX y no una medida "cruda" de salud crediticia.
 - La tendencia reciente informa en el peor decil de nivel (los que vienen bajando caen 1,8 veces más), y el
   modelo no la usa.
-- `P_2` se mueve ~1,5 veces más cerca del borde que en promedio; usar esa volatilidad no cambia el ajuste.
+- `P_2` se mueve ~1,5 veces más cerca del borde que en promedio (el modelo usa una sola volatilidad); cualquier
+  volatilidad entre 0,25 y 2 veces la observada ajusta igual.
 
 El detalle de cada resultado, con figuras, está en [`resultados/resumen.md`](resultados/resumen.md)
 (se genera solo al correr los scripts).
@@ -75,7 +87,7 @@ barrera/               librería: funciones reutilizables, sin prints
   limpieza.py          reglas de limpieza (se aplican al cargar) y diagnósticos de calidad
   series.py            nivel, tendencia y volatilidad por cliente; variograma
   alertas.py           probabilidad de cruzar un umbral: browniano, matriz de transición, cohorte
-  modelos.py           fórmulas de la opción (clásica, digital, borrosa), calibración, logit y probit
+  modelos.py           fórmulas de la opción (clásica y borrosa), calibración, logit y probit
   evaluacion.py        métricas ponderadas y tablas de calibración
   reporte.py           salida didáctica de los scripts y resumen automático
   graficos.py          estilo común de las figuras
@@ -139,9 +151,8 @@ for s in analisis/0[1-8]_*.py; do python3 "$s"; done
 - Merton, R. C. (1974). On the pricing of corporate debt: the risk structure of interest rates. *Journal of Finance* 29(2), 449–470.
 - Black, F. y Cox, J. C. (1976). Valuing corporate securities: some effects of bond indenture provisions. *Journal of Finance* 31, 351–367.
 - Broadie, M., Glasserman, P. y Kou, S. (1997). A continuity correction for discrete barrier options. *Mathematical Finance* 7(4), 325–349.
-- Zhou, C. (1997). A jump-diffusion approach to modeling credit risk and valuing defaultable securities. *Finance and Economics Discussion Series* 1997-15, Federal Reserve Board.
+  (Usada en el script 08.)
 - de Andrade, F. W. M. y Thomas, L. C. (2007). Structural models in consumer credit. *European Journal of Operational Research* 183, 1569–1581.
 - Bharath, S. y Shumway, T. (2008). Forecasting default with the Merton distance to default model. *Review of Financial Studies* 21(3), 1339–1369.
 
 Datos: [AMEX Default Prediction](https://www.kaggle.com/competitions/amex-default-prediction) (Kaggle, 2022).
-`HANDOFF.md` documenta la idea original y las decisiones previas.

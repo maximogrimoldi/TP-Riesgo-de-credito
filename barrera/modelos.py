@@ -6,9 +6,6 @@ Fórmulas (sin descuento: el "precio" de la opción es una probabilidad):
   distancia d = S0 − B > 0, horizonte T:
       P = N((−d − mu·T)/(sigma·√T)) + exp(−2·mu·d/sigma²) · N((−d + mu·T)/(sigma·√T))
 
-  Digital europea (solo mira dónde está al vencimiento):
-      P = N((−d − mu·T)/(sigma·√T))
-
   Barrera BORROSA: el umbral de cada cliente no se conoce con exactitud,
       B ~ Normal(B0, s_link²), y la probabilidad es el promedio sobre esa incertidumbre.
       sigma = s_diff: el movimiento real del puntaje (medido con el variograma, no ajustado a defaults).
@@ -42,12 +39,6 @@ def prob_barrera(d, mu, sigma, T):
     return np.clip(np.where(d <= 0, 1.0, p), EPS, 1 - EPS)
 
 
-def prob_digital(d, mu, sigma, T):
-    """P(estar debajo de la barrera en T)."""
-    d, mu, sigma, T = (np.asarray(a, dtype=float) for a in (d, mu, sigma, T))
-    return np.clip(norm.cdf((-d - mu * T) / (sigma * np.sqrt(T))), EPS, 1 - EPS)
-
-
 def normal_bivariada(h, k, rho):
     """P(X < h, Y < k) para normales estándar con correlación rho.
 
@@ -67,7 +58,7 @@ _Z = np.linspace(-8, 8, config.PUNTOS_INTEGRACION)
 _W = norm.pdf(_Z) / norm.pdf(_Z).sum()
 
 
-def prob_barrera_borrosa(S0, B0, s_link, s_diff, T, mu=0.0, bgk=False):
+def prob_barrera_borrosa(S0, B0, s_link, s_diff, T, mu=0.0):
     """Promedio de prob_barrera sobre B ~ Normal(B0, s_link²).
 
     Sin tendencia (mu = 0) hay forma cerrada exacta. Con b = (S0 − B0)/s_link,
@@ -76,10 +67,8 @@ def prob_barrera_borrosa(S0, B0, s_link, s_diff, T, mu=0.0, bgk=False):
     (sale de escribir P(tocar) = P(B ≥ S0) + 2·P(B < S0, S0 − B < s·Z) y reordenar).
     Con tendencia se integra numéricamente sobre una grilla fina (error relativo < 0,3%).
 
-    bgk: corre la barrera hacia abajo en 0,5826·s_diff·√(1 mes) por monitoreo mensual.
     """
     S0 = np.asarray(S0, dtype=float)
-    B0 = B0 - (config.BETA_BGK * s_diff if bgk else 0.0)
     if np.isscalar(mu) and mu == 0:
         s = s_diff * np.sqrt(np.asarray(T, dtype=float))
         b = (S0 - B0) / s_link
@@ -90,13 +79,6 @@ def prob_barrera_borrosa(S0, B0, s_link, s_diff, T, mu=0.0, bgk=False):
         for z, w in zip(_Z, _W):
             p += w * prob_barrera(S0 - (B0 + s_link * z), mu, s_diff, T)
     return np.clip(p, EPS, 1 - EPS)
-
-
-def prob_digital_borrosa(S0, B0, s_link, s_diff, T, mu=0.0):
-    """Digital con barrera borrosa: forma cerrada, la incertidumbre del umbral suma varianza."""
-    S0, T = np.asarray(S0, dtype=float), np.asarray(T, dtype=float)
-    m = S0 + mu * T
-    return np.clip(norm.cdf((B0 - m) / np.sqrt(s_link ** 2 + s_diff ** 2 * T)), EPS, 1 - EPS)
 
 
 # ── Calibración por máxima verosimilitud ───────────────────────────────────────
@@ -163,22 +145,15 @@ def _grilla_borrosa(train):
     return [(b, l) for b in niveles for l in np.log(train.S0.std()) + np.linspace(-4, 1, 13)]
 
 
-def barrera_borrosa(s_diff, usar_tendencia=False, bgk=False):
+def barrera_borrosa(s_diff, usar_tendencia=False):
     """EL MODELO PRINCIPAL. Parámetros: B0 (barrera central) y log s_link (cuán borrosa es).
 
     La volatilidad NO se calibra: es s_diff, el movimiento real del puntaje.
     """
     prob = lambda th, c: prob_barrera_borrosa(c.S0, th[0], np.exp(th[1]), s_diff, c["T"],
-                                              mu=c.mu.values if usar_tendencia else 0.0, bgk=bgk)
+                                              mu=c.mu.values if usar_tendencia else 0.0)
     desc = lambda th: f"B0 = {num(th[0], 3)}; borrosidad s_link = {num(np.exp(th[1]), 3)}; movimiento s_diff = {num(s_diff, 4)}/mes"
-    extra = (" + tendencia" if usar_tendencia else "") + (" + BGK" if bgk else "")
-    return ModeloOpcion("Barrera borrosa" + extra, prob, _grilla_borrosa, desc)
-
-
-def digital_borrosa(s_diff):
-    prob = lambda th, c: prob_digital_borrosa(c.S0, th[0], np.exp(th[1]), s_diff, c["T"])
-    desc = lambda th: f"B0 = {num(th[0], 3)}; borrosidad s_link = {num(np.exp(th[1]), 3)}"
-    return ModeloOpcion("Digital borrosa", prob, _grilla_borrosa, desc)
+    return ModeloOpcion("Barrera borrosa" + (" + tendencia" if usar_tendencia else ""), prob, _grilla_borrosa, desc)
 
 
 # ── Modelos de referencia ──────────────────────────────────────────────────────
