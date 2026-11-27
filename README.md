@@ -102,6 +102,7 @@ analisis/              un script por pregunta, en el orden de la presentación
   07_robustez.py       10 splits y otras variables como subyacente
   08_alertas.py        la barrera como alerta temprana (protocolo pre-registrado)
 tests/                 las fórmulas contra valores conocidos y contra simulación Monte Carlo
+presentacion/          presentación de 10 minutos con simulaciones animadas: abrir index.html
 notebooks/presentacion.ipynb  muestra figuras y tablas finales (no recalcula)
 resultados/            figuras/, tablas/, resumenes/ y resumen.md (generados por los scripts)
 datos/                 los datos de AMEX (NO se suben: reglas de la competencia)

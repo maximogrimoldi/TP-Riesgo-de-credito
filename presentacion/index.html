@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>[hidden]{display:none!important} body{margin:0;font-size:14px}</style>
+<!-- Generado por armar_index.py a partir de presentacion.html. No editar a mano. -->
+<title>El default como opción barrera</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: escenario fijo de 1600×900 escalado a la ventana; una diapositiva visible por vez.
+   Mundo visual: terminal cuantitativa nocturna. Trayectorias en azul, default en rojo, benchmarks en ámbar. */
+:root {
+  --bg: #0b1120;
+  --panel: #121a2e;
+  --fg: #e9edf5;
+  --muted: #8b95ab;
+  --grid: #1e2840;
+  --path: #5aa9ff;
+  --hit: #ff5d5d;
+  --amber: #f2b84b;
+  --teal: #45d0b8;
+  --gray: #7d879c;
+  --font-display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body);
+  overflow: hidden; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0;
+}
+*, *::before, *::after { box-sizing: border-box; }
+#stage {
+  position: absolute; width: 1600px; height: 900px; transform-origin: 0 0;
+}
+.slide {
+  position: absolute; inset: 0; padding: 72px 96px 96px;
+  display: grid; grid-template-rows: auto 1fr; gap: 28px;
+}
+.eyebrow {
+  font-family: var(--font-mono); font-size: 18px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+}
+h1, h2 { font-family: var(--font-display); font-weight: 700; margin: 0; text-wrap: balance; letter-spacing: -.01em; }
+h2 { font-size: 54px; line-height: 1.08; }
+.head { display: grid; gap: 10px; }
+.cols { display: grid; grid-template-columns: 470px 1fr; gap: 56px; min-height: 0; }
+.cols > * { min-width: 0; }
+.text { display: grid; align-content: start; gap: 22px; font-size: 25px; line-height: 1.45; }
+.text p { margin: 0; }
+.text .small { font-size: 20px; color: var(--muted); }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.hl { color: var(--path); font-weight: 600; }
+.red { color: var(--hit); font-weight: 600; }
+.amb { color: var(--amber); font-weight: 600; }
+.take {
+  border-left: 3px solid var(--path); padding: 6px 0 6px 18px; font-size: 24px; line-height: 1.4;
+}
+.take.warn { border-left-color: var(--hit); }
+.big { font-family: var(--font-display); font-size: 88px; font-weight: 700; line-height: 1; color: var(--path); }
+.big small { font-size: 28px; color: var(--muted); font-weight: 500; }
+.formula { font-family: var(--font-mono); font-size: 24px; background: var(--panel); padding: 14px 18px; border-radius: 6px; }
+.counters { display: grid; gap: 10px; font-family: var(--font-mono); font-size: 22px; font-variant-numeric: tabular-nums; }
+.counter { display: flex; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--grid); padding-bottom: 8px; }
+.counter b { color: var(--hit); font-weight: 500; }
+.pdtab { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 16px; font-size: 22px; font-variant-numeric: tabular-nums; }
+.pdtab .th { font-size: 16px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; border-bottom: 1px solid var(--grid); padding-bottom: 6px; }
+.pdtab b { color: var(--hit); font-weight: 500; }
+.counter span { color: var(--muted); }
+.viz { display: grid; align-content: start; gap: 14px; min-height: 0; }
+.vizcap { font-family: var(--font-mono); font-size: 17px; color: var(--muted); }
+canvas { display: block; }
+svg text { font-family: var(--font-mono); }
+.btnrow { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+button, .ctl {
+  font: 500 18px var(--font-mono); color: var(--fg); background: var(--panel); border: 1px solid var(--grid);
+  border-radius: 6px; padding: 8px 14px; cursor: pointer;
+}
+button:hover { border-color: var(--path); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--path); outline-offset: 2px; }
+.slider { display: grid; grid-template-columns: 150px 1fr 90px; align-items: center; gap: 14px; font-family: var(--font-mono); font-size: 19px; }
+.slider input { width: 100%; accent-color: var(--path); }
+.slider output { text-align: right; color: var(--path); }
+.chips { display: flex; flex-wrap: wrap; gap: 12px; }
+.chip { font-family: var(--font-mono); font-size: 18px; background: var(--panel); border-radius: 6px; padding: 10px 14px; }
+.chip b { color: var(--fg); font-weight: 500; }
+.verdict { background: var(--panel); border: 1px solid var(--hit); border-radius: 8px; padding: 16px 20px; font-size: 23px; line-height: 1.4; }
+.verdict .tag { font-family: var(--font-mono); font-size: 16px; letter-spacing: .12em; text-transform: uppercase; color: var(--hit); display: block; margin-bottom: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 18px; font-family: var(--font-mono); font-size: 17px; color: var(--muted); }
+.legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
+.dual { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.dual > div { display: grid; gap: 10px; min-width: 0; }
+.dual h3 { font-family: var(--font-display); font-size: 26px; margin: 0; font-weight: 500; }
+/* Portada */
+#s1 { grid-template-rows: 1fr; padding: 0; }
+#s1 canvas { position: absolute; inset: 0; }
+#s1 .cover { position: relative; align-self: center; padding: 0 96px; display: grid; gap: 22px; max-width: 980px; }
+#s1 h1 { font-size: 92px; line-height: 1.02; }
+#s1 .sub { font-size: 32px; line-height: 1.35; color: var(--fg); }
+#s1 .meta { font-family: var(--font-mono); font-size: 19px; color: var(--muted); letter-spacing: .06em; }
+/* Cierre */
+.concl { display: grid; gap: 26px; max-width: 1240px; }
+.concl .row { display: grid; grid-template-columns: 64px 1fr; gap: 20px; font-size: 30px; line-height: 1.4; align-items: baseline; }
+.concl .n { font-family: var(--font-mono); font-size: 26px; color: var(--path); }
+/* Barra de control */
+#bar {
+  position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 10px; justify-content: flex-end;
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  font-family: var(--font-mono); font-size: 14px; color: var(--muted); z-index: 5;
+}
+#bar button { font-size: 14px; padding: 6px 10px; }
+#progress { position: fixed; left: 0; top: 0; height: 3px; background: var(--path); transition: width .3s; z-index: 6; }
+#notes {
+  position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(56px + env(safe-area-inset-bottom, 0px)); background: var(--panel); border: 1px solid var(--grid); border-radius: 8px;
+  padding: 14px 18px; font-size: 16px; line-height: 1.5; max-width: 900px; margin-inline: auto; z-index: 6;
+}
+@media (prefers-reduced-motion: reduce) { #progress { transition: none; } }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+<div id="stage">
+
+  <!-- 1 · Portada -->
+  <section class="slide" id="s1" data-notes="Presentar la pregunta. No prometer que el modelo gana: la idea es ver si la lógica de opciones de Merton sirve para personas.">
+    <canvas id="c-title"></canvas>
+    <div class="cover">
+      <div class="eyebrow">Riesgo de Crédito · UdeSA</div>
+      <h1>El default como opción barrera</h1>
+      <div class="sub">¿Un modelo estructural de opciones, como el de Merton para empresas, sirve para predecir el default de personas?</div>
+      <div class="meta">Datos: AMEX Default Prediction (Kaggle) · 458.913 clientes de tarjeta</div>
+    </div>
+  </section>
+
+  <!-- 2 · La idea -->
+  <section class="slide" id="s2" hidden data-notes="Mover los controles en vivo: más volatilidad o barrera más cerca, más trayectorias rojas. La fórmula y la simulación coinciden. Aclarar que es un ejemplo ilustrativo.">
+    <div class="head"><div class="eyebrow">La idea</div><h2>El default es tocar una barrera</h2></div>
+    <div class="cols">
+      <div class="text">
+        <p>La salud crediticia de un cliente se mueve al azar cada mes. Si toca la barrera antes del vencimiento, <span class="red">cae en default</span>.</p>
+        <p>La probabilidad de tocarla es el precio, sin descuento, de una opción <b>digital down-and-in</b>.</p>
+        <div class="formula">P = 2·Φ( −d / σ√T )</div>
+        <div class="slider"><label for="sl-sig">volatilidad σ</label><input id="sl-sig" type="range" min="0.02" max="0.15" step="0.005" value="0.08"><output id="o-sig" class="mono">0,080</output></div>
+        <div class="slider"><label for="sl-bar">barrera B</label><input id="sl-bar" type="range" min="0" max="0.4" step="0.01" value="0.2"><output id="o-bar" class="mono">0,20</output></div>
+        <div class="counters">
+          <div class="counter">simulado <b id="k2-sim">0,0%</b></div>
+          <div class="counter">fórmula <span id="k2-f">—</span></div>
+        </div>
+        <p class="small">Ejemplo ilustrativo: cliente en 0,45, 12 meses, 300 trayectorias.</p>
+      </div>
+      <div class="viz"><canvas id="c-idea"></canvas><div class="btnrow"><button id="r2" type="button">Repetir simulación</button></div></div>
+    </div>
+  </section>
+
+  <!-- 3 · El subyacente -->
+  <section class="slide" id="s3" hidden data-notes="P_2 es una variable de pago anónima de AMEX. Sola ya ordena muy bien: el default cae de 24% a 0,015% entre deciles.">
+    <div class="head"><div class="eyebrow">Los datos</div><h2>Un "precio" para cada persona: P_2</h2></div>
+    <div class="cols">
+      <div class="text">
+        <p><span class="mono">458.913</span> clientes, hasta <span class="mono">13</span> resúmenes mensuales (marzo 2017 a marzo 2018).</p>
+        <p>Default: no pagar en los 120 días siguientes al último resumen. Tasa real: <span class="mono hl">1,7%</span>.</p>
+        <p>Usamos <b>P_2</b>, una variable de pago continua que se mueve todos los meses, como la salud crediticia.</p>
+        <div class="take">Sola ordena muy bien el riesgo: <span class="mono">AUC 0,92</span>.</div>
+      </div>
+      <div class="viz"><div class="vizcap">Default real por decil del último P_2 (escala log)</div><div id="ch-deciles"></div></div>
+    </div>
+  </section>
+
+  <!-- 4 · El movimiento -->
+  <section class="slide" id="s4" hidden data-notes="El variograma: si es browniano, la varianza del cambio crece lineal con el plazo. Así medimos la volatilidad sin usar los defaults.">
+    <div class="head"><div class="eyebrow">El movimiento</div><h2>¿Se mueve como un browniano?</h2></div>
+    <div class="cols">
+      <div class="text">
+        <p>Si es un paseo al azar, la varianza del cambio crece en línea recta con el plazo. Crece así: <span class="mono">R² 0,999</span>.</p>
+        <div class="big">0,037 <small>por mes</small></div>
+        <p>Es la volatilidad real de P_2, medida <b>sin mirar los defaults</b>.</p>
+        <p class="small">Matices: hay saltos (colas pesadas) y cerca del borde se mueve 1,5 veces más.</p>
+      </div>
+      <div class="viz"><div class="vizcap">Varianza del cambio de P_2 según el plazo (clientes de train, 13 resúmenes)</div><div id="ch-vario"></div></div>
+    </div>
+  </section>
+
+  <!-- 5 · Barrera clásica -->
+  <section class="slide" id="s5" hidden data-notes="Mismo cliente, misma barrera calibrada. Con la volatilidad real nadie la toca. Para que el modelo explique los defaults hay que inventar casi 5 veces más volatilidad.">
+    <div class="head"><div class="eyebrow">La opción de libro</div><h2>La barrera clásica necesita inventar volatilidad</h2></div>
+    <div class="dual">
+      <div>
+        <h3>Con la volatilidad real · <span class="mono hl">0,037</span>/mes</h3>
+        <canvas id="c-cl-a"></canvas>
+        <div class="counter mono">tocaron la barrera <b id="k5a">0,0%</b></div>
+      </div>
+      <div>
+        <h3>Con la que necesita para ajustar · <span class="mono red">0,182</span>/mes</h3>
+        <canvas id="c-cl-b"></canvas>
+        <div class="counter mono">tocaron la barrera <b id="k5b">0,0%</b></div>
+      </div>
+    </div>
+    <div class="btnrow" style="position:absolute;left:96px;bottom:64px;gap:24px"><button id="r5" type="button">Repetir</button><span class="take warn" style="font-size:23px">Cliente con P_2 = 0,45, barrera calibrada en −0,32, 4 meses. Hace falta <b>4,9 veces</b> la volatilidad real.</span></div>
+  </section>
+
+  <!-- 6 · Barrera borrosa -->
+  <section class="slide" id="s6" hidden data-notes="Cada trayectoria tiene su propio borde, sorteado de la franja roja. Mirar que los abanicos son finitos: lo que decide quién cae es dónde quedó el borde, no el movimiento. Las que arrancan rojas ya estaban debajo de su borde.">
+    <div class="head"><div class="eyebrow">El modelo</div><h2>La barrera borrosa: no sabemos dónde está el borde</h2></div>
+    <div class="cols">
+      <div class="text">
+        <p>Cada cliente tiene su propio umbral de quiebre, que no observamos: <span class="mono">B ~ Normal(−0,10; 0,27²)</span>.</p>
+        <p>La volatilidad es la real. Solo se calibran dos números: dónde está el borde y cuán borroso es.</p>
+        <div class="pdtab mono">
+          <span class="th">P_2 hoy</span><span class="th">simulado</span><span class="th">modelo</span>
+          <span>0,80</span><b id="k6-0">—</b><span>0,1%</span>
+          <span>0,45</span><b id="k6-1">—</b><span>4,1%</span>
+          <span>0,15</span><b id="k6-2">—</b><span>25,2%</span>
+        </div>
+        <div class="take">En 4 meses el cliente se mueve <span class="mono">0,07</span>. Lo que no sabemos de su borde es <span class="mono">0,27</span>. El riesgo de corto plazo es <b>dónde está</b>, no cuánto se mueve.</div>
+      </div>
+      <div class="viz"><canvas id="c-borrosa"></canvas><div class="btnrow"><button id="r6" type="button">Repetir simulación</button><span class="vizcap">Todo a escala real · 400 trayectorias por cliente</span></div></div>
+    </div>
+  </section>
+
+  <!-- 7 · Predice -->
+  <section class="slide" id="s7" hidden data-notes="Todos ordenan igual porque todos ordenan por P_2. En calibración la borrosa es prácticamente un probit: correlación 0,99999. El logit se pasa en la cola.">
+    <div class="head"><div class="eyebrow">Resultado</div><h2>Predice igual que un probit</h2></div>
+    <div class="cols">
+      <div class="text">
+        <p>Clientes de test que el modelo nunca vio.</p>
+        <div class="chips">
+          <span class="chip">AUC <b>0,921</b> en todos</span>
+          <span class="chip">error de calibración (pp)</span>
+        </div>
+        <div class="counters">
+          <div class="counter">logit lineal <span class="mono">0,63</span></div>
+          <div class="counter">probit <span class="mono">0,23</span></div>
+          <div class="counter">barrera borrosa <span class="mono">0,31</span></div>
+          <div class="counter">en 10 splits <span class="mono">0,27 vs 0,26</span></div>
+        </div>
+        <div class="take">Sus PD y las del probit tienen correlación <span class="mono">0,99999</span>. La idea del umbral incierto es la del probit (Bliss, 1934).</div>
+      </div>
+      <div class="viz"><div class="vizcap">Default observado y PD predicha por nivel de P_2 (escala log)</div><div id="ch-cola"></div></div>
+    </div>
+  </section>
+
+  <!-- 8 · Robusto -->
+  <section class="slide" id="s8" hidden data-notes="El piso que buscábamos: que sea tan bueno como un probit y que no dependa del split ni de la variable.">
+    <div class="head"><div class="eyebrow">Robustez</div><h2>No depende del split ni de la variable</h2></div>
+    <div class="cols">
+      <div class="text">
+        <div class="counters">
+          <div class="counter">10 splits · borde medio <span class="mono">−0,11 a −0,09</span></div>
+          <div class="counter">10 splits · borrosidad <span class="mono">0,273 a 0,283</span></div>
+          <div class="counter">mejor que el logit <span class="mono">10 de 10</span></div>
+          <div class="counter">1 a 5 resúmenes · PD <span class="mono">2,67% vs 2,79%</span></div>
+        </div>
+        <div class="take">Con otras tres variables como subyacente, calibra igual o mejor que el probit.</div>
+      </div>
+      <div class="viz"><div class="vizcap">Error de calibración por decil (pp), según el subyacente</div><div id="ch-sub"></div></div>
+    </div>
+  </section>
+
+  <!-- 9 · Supuesto -->
+  <section class="slide" id="s9" hidden data-notes="Lo honesto: fijando cualquier volatilidad entre 0,25 y 2 veces la real, el ajuste es el mismo. El 93% de umbral sale del supuesto. Y dos tercios de la PD ya están en T = 0.">
+    <div class="head"><div class="eyebrow">Límites</div><h2>Qué dicen los datos y qué es supuesto</h2></div>
+    <div class="cols">
+      <div class="text">
+        <p>Fijamos la volatilidad en distintos valores y recalibramos. El ajuste casi no cambia entre <span class="mono">0,25×</span> y <span class="mono">2×</span> la real.</p>
+        <div class="take warn">"El 93% de la incertidumbre es el borde" es un <b>supuesto</b>: sale de usar la volatilidad observada.</div>
+        <p><span class="mono hl">65%</span> de la PD ya está en T = 0: a 4 meses el modelo es casi estático.</p>
+        <p class="small">La etiqueta es siempre la misma ventana de 4 meses, así que estos datos no pueden validar cómo crece el riesgo con el plazo.</p>
+      </div>
+      <div class="viz"><div class="vizcap">Error del ajuste (logloss × 1000, test) y parte atribuida al borde</div><div id="ch-perfil"></div></div>
+    </div>
+  </section>
+
+  <!-- 10 · Alertas -->
+  <section class="slide" id="s10" hidden data-notes="Buscamos un uso donde la barrera sea conocida: el umbral de acción del banco. Protocolo escrito antes de correr. Perdió contra la matriz de transición. Lo reportamos igual.">
+    <div class="head"><div class="eyebrow">Uso · protocolo pre-registrado</div><h2>¿Sirve como alerta temprana?</h2></div>
+    <div class="cols">
+      <div class="text">
+        <p>El banco fija un umbral sobre el score y quiere saber quién lo va a cruzar en los próximos meses. Acá la barrera es <b>conocida</b>.</p>
+        <div class="verdict"><span class="tag">Veredicto pre-registrado</span>No útil: la matriz de transición predice mejor. Brier <span class="mono">1,07×</span> (regla ≤ 1,05) y <span class="mono">1,08×</span> al extrapolar.</div>
+        <p class="small">Exploratorio: sin el ruido de medición (σ del variograma) casi empata, <span class="mono">1,003×</span> y <span class="mono">1,018×</span>. Queda pendiente de un test nuevo.</p>
+      </div>
+      <div class="viz"><div class="vizcap">Probabilidad de cruzar el umbral en 6 meses, según la política del banco</div><div id="ch-alertas"></div></div>
+    </div>
+  </section>
+
+  <!-- 11 · Conclusión -->
+  <section class="slide" id="s11" hidden data-notes="Cerrar con la respuesta a la pregunta del principio.">
+    <div class="head"><div class="eyebrow">Conclusión</div><h2>¿Aporta un modelo de opciones en crédito de consumo?</h2></div>
+    <div class="concl">
+      <div class="row"><span class="n">01</span><div>La barrera de libro <span class="red">falla</span>: necesita casi 5 veces la volatilidad real.</div></div>
+      <div class="row"><span class="n">02</span><div>Con un borde incierto <span class="hl">predice igual que un probit</span>, de forma robusta.</div></div>
+      <div class="row"><span class="n">03</span><div>Aporta una lectura: a corto plazo el riesgo es <b>dónde está</b> cada cliente, no cuánto se mueve.</div></div>
+      <div class="row"><span class="n">04</span><div>Como alerta temprana pierde contra la matriz de transición, según un protocolo escrito antes de mirar.</div></div>
+      <p class="small mono" style="color:var(--muted);font-size:18px;margin:12px 0 0">Código, datos de resultados y protocolo: github.com/maximogrimoldi/TP-Riesgo-de-credito</p>
+    </div>
+  </section>
+</div>
+
+<div id="notes" hidden></div>
+<div id="bar">
+  <button id="b-prev" type="button" aria-label="Anterior">←</button>
+  <span id="b-count" class="mono">1 / 11</span>
+  <button id="b-next" type="button" aria-label="Siguiente">→</button>
+  <button id="b-notes" type="button">notas (N)</button>
+  <button id="b-full" type="button">pantalla completa (F)</button>
+</div>
+
+<script>
+(() => {
+  // ── Tokens ────────────────────────────────────────────────────────────────
+  const css = getComputedStyle(document.documentElement);
+  const T = k => css.getPropertyValue(k).trim();
+  const COL = { bg: T('--bg'), panel: T('--panel'), fg: T('--fg'), muted: T('--muted'), grid: T('--grid'),
+    path: T('--path'), hit: T('--hit'), amber: T('--amber'), teal: T('--teal'), gray: T('--gray') };
+  const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fmt = (x, d = 1) => x.toFixed(d).replace('.', ',');
+
+  // ── Números aleatorios y normal ──────────────────────────────────────────
+  function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function gauss(r) { let u = 0; while (u === 0) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
+  function erf(x) { const s = Math.sign(x); x = Math.abs(x); const t = 1 / (1 + 0.3275911 * x);
+    const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return s * y; }
+  const Phi = x => 0.5 * (1 + erf(x / Math.SQRT2));
+
+  // ── Simulador de trayectorias con barrera ────────────────────────────────
+  // cfg: w, h, T (meses), sub (pasos por mes), sigma, groups [{S0, n}], barrier {B} o {B0, sl},
+  //      y [min, max], dur (ms), density (panel del borde), onUpdate(pcts), onDone, seed
+  function Sim(canvas, cfg) {
+    const ctx = canvas.getContext('2d');
+    let paths = [], hits = [], N = 0, last = 0, t0 = 0, raf = 0, timer = 0, alive = false;
+    const M = { l: 64, r: cfg.density ? 170 : 24, t: 16, b: 40 };
+    function size() {
+      const dpr = Math.min(3, (window.devicePixelRatio || 1) * Math.max(1, stageScale));
+      canvas.width = cfg.w * dpr; canvas.height = cfg.h * dpr;
+      canvas.style.width = cfg.w + 'px'; canvas.style.height = cfg.h + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    const PW = () => cfg.w - M.l - M.r, PH = () => cfg.h - M.t - M.b;
+    const X = k => M.l + (k / N) * PW();
+    const Y = v => M.t + (cfg.y[1] - v) / (cfg.y[1] - cfg.y[0]) * PH();
+    function gen(seed) {
+      const r = rng(seed); N = cfg.T * cfg.sub; const sd = cfg.sigma * Math.sqrt(1 / cfg.sub);
+      paths = []; hits = cfg.groups.map(() => 0);
+      cfg.groups.forEach((g, gi) => {
+        for (let i = 0; i < g.n; i++) {
+          const b = cfg.barrier.B0 !== undefined ? cfg.barrier.B0 + cfg.barrier.sl * gauss(r) : cfg.barrier.B;
+          const v = new Float32Array(N + 1); v[0] = g.S0; let hit = v[0] <= b ? 0 : -1;
+          for (let k = 1; k <= N; k++) { v[k] = v[k - 1] + sd * gauss(r); if (hit < 0 && v[k] <= b) hit = k; }
+          paths.push({ v, b, hit, g: gi, dead: false });
+        }
+      });
+    }
+    function bg() {
+      ctx.fillStyle = COL.bg; ctx.fillRect(0, 0, cfg.w, cfg.h);
+      ctx.font = '13px "IBM Plex Mono", monospace'; ctx.textBaseline = 'middle';
+      // borde borroso: franja con intensidad según la densidad
+      if (cfg.barrier.B0 !== undefined) {
+        const { B0, sl } = cfg.barrier;
+        for (let py = M.t; py < M.t + PH(); py += 2) {
+          const v = cfg.y[1] - (py - M.t) / PH() * (cfg.y[1] - cfg.y[0]);
+          const f = Math.exp(-0.5 * ((v - B0) / sl) ** 2);
+          ctx.globalAlpha = 0.28 * f; ctx.fillStyle = COL.hit; ctx.fillRect(M.l, py, PW(), 2);
+        }
+        ctx.globalAlpha = 1;
+        // panel de densidad a la derecha
+        const x0 = cfg.w - M.r + 26, wD = M.r - 40;
+        ctx.beginPath(); ctx.moveTo(x0, Y(cfg.y[1]));
+        for (let py = M.t; py <= M.t + PH(); py += 2) {
+          const v = cfg.y[1] - (py - M.t) / PH() * (cfg.y[1] - cfg.y[0]);
+          ctx.lineTo(x0 + wD * Math.exp(-0.5 * ((v - B0) / sl) ** 2), py);
+        }
+        ctx.lineTo(x0, M.t + PH()); ctx.closePath();
+        ctx.globalAlpha = 0.35; ctx.fillStyle = COL.hit; ctx.fill(); ctx.globalAlpha = 1;
+        ctx.strokeStyle = COL.hit; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.fillStyle = COL.hit; ctx.textAlign = 'left';
+        ctx.fillText('dónde está', x0 + 8, M.t + 10);
+        ctx.fillText('el borde', x0 + 8, M.t + 26);
+      }
+      // grilla y ejes
+      ctx.strokeStyle = COL.grid; ctx.lineWidth = 1; ctx.fillStyle = COL.muted; ctx.textAlign = 'right';
+      const step = (cfg.y[1] - cfg.y[0]) > 1 ? 0.25 : 0.1;
+      for (let v = Math.ceil(cfg.y[0] / step) * step; v <= cfg.y[1] + 1e-9; v += step) {
+        ctx.beginPath(); ctx.moveTo(M.l, Y(v)); ctx.lineTo(M.l + PW(), Y(v)); ctx.stroke();
+        ctx.fillText(fmt(v, 2), M.l - 10, Y(v));
+      }
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      const tickEvery = cfg.T > 6 ? 2 : 1;
+      for (let m = 0; m <= cfg.T; m += tickEvery) ctx.fillText(m, X(m * cfg.sub), M.t + PH() + 10);
+      ctx.fillText('meses', M.l + PW() / 2, M.t + PH() + 24 > cfg.h - 14 ? cfg.h - 14 : M.t + PH() + 24);
+      ctx.textBaseline = 'middle';
+      // barrera fija
+      if (cfg.barrier.B !== undefined) {
+        ctx.strokeStyle = COL.hit; ctx.lineWidth = 2.2; ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.moveTo(M.l, Y(cfg.barrier.B)); ctx.lineTo(M.l + PW(), Y(cfg.barrier.B)); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = COL.hit; ctx.textAlign = 'right'; ctx.fillText('barrera', M.l + PW() - 4, Y(cfg.barrier.B) + 14);
+      } else {
+        ctx.strokeStyle = COL.hit; ctx.lineWidth = 1.6; ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.moveTo(M.l, Y(cfg.barrier.B0)); ctx.lineTo(M.l + PW(), Y(cfg.barrier.B0)); ctx.stroke(); ctx.setLineDash([]);
+      }
+      // puntos de partida
+      cfg.groups.forEach(g => { ctx.fillStyle = COL.fg; ctx.beginPath(); ctx.arc(X(0), Y(g.S0), 5, 0, 7); ctx.fill(); });
+    }
+    function report() { cfg.onUpdate && cfg.onUpdate(hits.map((h, i) => 100 * h / cfg.groups[i].n)); }
+    function frame(ts) {
+      if (!alive) return;
+      if (!t0) t0 = ts;
+      const p = REDUCED || cfg.dur === 0 ? 1 : Math.min(1, (ts - t0) / cfg.dur);
+      const cur = Math.floor(p * N);
+      if (cur > last || last === 0) {
+        ctx.globalAlpha = cfg.alpha || 0.28; ctx.strokeStyle = COL.path; ctx.lineWidth = 1; ctx.beginPath();
+        for (const P of paths) {
+          if (P.dead) continue;
+          const end = P.hit >= 0 ? Math.min(cur, P.hit) : cur;
+          if (end <= last) continue;
+          ctx.moveTo(X(last), Y(P.v[last]));
+          for (let k = last + 1; k <= end; k++) ctx.lineTo(X(k), Y(P.v[k]));
+        }
+        ctx.stroke(); ctx.globalAlpha = 1;
+        for (const P of paths) {
+          if (P.dead || P.hit < 0 || P.hit > cur) continue;
+          P.dead = true; hits[P.g]++;
+          ctx.strokeStyle = COL.hit; ctx.lineWidth = 1.3; ctx.globalAlpha = 0.85; ctx.beginPath();
+          ctx.moveTo(X(0), Y(P.v[0])); for (let k = 1; k <= P.hit; k++) ctx.lineTo(X(k), Y(P.v[k]));
+          ctx.stroke(); ctx.globalAlpha = 1;
+          ctx.fillStyle = COL.hit; ctx.beginPath(); ctx.arc(X(P.hit), Y(P.v[P.hit]), P.hit === 0 ? 3 : 2.6, 0, 7); ctx.fill();
+        }
+        last = Math.max(last, cur); report();
+      }
+      if (p < 1) raf = requestAnimationFrame(frame);
+      else if (cfg.onDone) cfg.onDone();
+    }
+    let seed = cfg.seed || 7;
+    return {
+      start(newSeed) { this.stop(); alive = true; if (newSeed !== undefined) seed = newSeed; size(); gen(seed); last = 0; t0 = 0; bg(); report(); raf = requestAnimationFrame(frame); },
+      stop() { alive = false; cancelAnimationFrame(raf); clearTimeout(timer); },
+      later(fn, ms) { clearTimeout(timer); timer = setTimeout(fn, ms); },
+      set(k, v) { cfg[k] = v; }, cfg
+    };
+  }
+
+  // ── Gráficos SVG ─────────────────────────────────────────────────────────
+  const NS = 'http://www.w3.org/2000/svg';
+  function el(tag, a, parent) { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (parent) parent.appendChild(e); return e; }
+  function txt(parent, x, y, s, a = {}) { const t = el('text', Object.assign({ x, y, fill: COL.muted, 'font-size': 15 }, a), parent); t.textContent = s; return t; }
+  // Barras agrupadas: cats, series [{name, color, values}], log, yMin, yMax, ticks, fmtTick
+  function bars(host, o) {
+    const W = o.w || 960, H = o.h || 560, m = { l: 80, r: 20, t: 20, b: o.bottom || 60 };
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': o.label || '' }, host);
+    const pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const yv = v => o.log ? (Math.log10(v) - Math.log10(o.yMin)) / (Math.log10(o.yMax) - Math.log10(o.yMin)) : (v - o.yMin) / (o.yMax - o.yMin);
+    const Yp = v => m.t + ph * (1 - Math.max(0, Math.min(1, yv(v))));
+    for (const t of o.ticks) {
+      el('line', { x1: m.l, x2: m.l + pw, y1: Yp(t), y2: Yp(t), stroke: COL.grid }, svg);
+      txt(svg, m.l - 10, Yp(t) + 5, o.fmtTick(t), { 'text-anchor': 'end' });
+    }
+    const gw = pw / o.cats.length, ns = o.series.length, bw = Math.min(44, (gw * 0.8) / ns);
+    o.cats.forEach((c, i) => {
+      const cx = m.l + gw * (i + 0.5);
+      o.series.forEach((s, j) => {
+        const v = s.values[i]; const x = cx + (j - (ns - 1) / 2) * bw - bw / 2 + 2;
+        const y = Yp(v), base = Yp(o.log ? o.yMin : o.yMin);
+        const r = el('rect', { x, y: base, width: bw - 4, height: 0, fill: s.color, rx: 2 }, svg);
+        r.dataset.y = y; r.dataset.h = base - y;
+        if (s.label) txt(svg, x + (bw - 4) / 2, y - 8, s.label(v), { 'text-anchor': 'middle', fill: COL.fg, 'font-size': 14 });
+      });
+      txt(svg, cx, m.t + ph + 26, c, { 'text-anchor': 'middle', fill: COL.fg, 'font-size': 16 });
+    });
+    if (o.xLabel) txt(svg, m.l + pw / 2, H - 6, o.xLabel, { 'text-anchor': 'middle' });
+    if (o.series.length > 1 || o.legend) {
+      const lg = document.createElement('div'); lg.className = 'legend';
+      lg.innerHTML = o.series.map(s => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join('');
+      host.appendChild(lg);
+    }
+    return svg;
+  }
+  function growBars(svg) {
+    const rects = svg.querySelectorAll('rect[data-h]');
+    rects.forEach(r => { r.setAttribute('y', +r.dataset.y + +r.dataset.h); r.setAttribute('height', 0); });
+    const t0 = performance.now(), D = REDUCED ? 0 : 700;
+    (function step(now) {
+      const p = D ? Math.min(1, (now - t0) / D) : 1, e = 1 - (1 - p) ** 3;
+      rects.forEach(r => { const h = +r.dataset.h * e; r.setAttribute('height', Math.max(0, h)); r.setAttribute('y', +r.dataset.y + +r.dataset.h - h); });
+      if (p < 1) requestAnimationFrame(step);
+    })(t0);
+  }
+
+  // ── Datos del TP (resultados/tablas) ─────────────────────────────────────
+  const DECILES = [24.023, 8.903, 4.694, 2.159, 0.810, 0.273, 0.101, 0.041, 0.025, 0.015];
+  const VARIO = [0.002369, 0.004224, 0.005846, 0.007357, 0.008817, 0.010183, 0.011546, 0.012902, 0.014218, 0.015567, 0.016915, 0.018457];
+  const S_DIFF = 0.03737, RUIDO = 0.00168;
+  const COLA = { cats: ['< −0,1', '−0,1 a 0', '0 a 0,1', '0,1 a 0,2', '0,2 a 0,3', '0,3 a 0,5', '0,5 a 0,7', '> 0,7'],
+    obs: [59.95, 50.79, 38.14, 22.44, 13.65, 6.03, 1.31, 0.079], bor: [68.49, 51.46, 37.49, 25.21, 15.18, 5.76, 1.23, 0.106],
+    pro: [67.12, 50.24, 36.53, 24.60, 14.85, 5.68, 1.24, 0.110], log: [78.85, 60.07, 41.66, 25.61, 13.88, 4.89, 1.20, 0.197] };
+  const SUB = { cats: ['P_2', 'D_48', 'D_61', 'B_9'], logit: [0.632, 0.267, 0.422, 1.129], probit: [0.232, 0.384, 0.524, 1.206],
+    bor: [0.309, 0.382, 0.497, 0.888] };
+  const PERFIL = { k: [0.25, 0.5, 1, 2, 3, 5], ll: [58.025, 58.027, 58.030, 58.049, 58.101, 58.715], umbral: [100, 98, 93, 75, 49, 0] };
+  const ALERTA = { cats: ['umbral p10 (0,46)', 'umbral p20 (0,58)', 'umbral p30 (0,66)'],
+    obs: [4.30, 7.01, 9.41], b2: [6.49, 10.92, 15.26], b1: [4.55, 7.82, 10.88], m: [4.73, 7.83, 10.81] };
+
+  // ── Escenario y navegación ───────────────────────────────────────────────
+  const stage = document.getElementById('stage');
+  const slides = [...document.querySelectorAll('.slide')];
+  let stageScale = 1, cur = 0;
+  function fit() {
+    const W = window.innerWidth, H = window.innerHeight - 44;
+    stageScale = Math.min(W / 1600, H / 900);
+    stage.style.transform = `scale(${stageScale})`;
+    stage.style.left = (W - 1600 * stageScale) / 2 + 'px';
+    stage.style.top = Math.max(0, (H - 900 * stageScale) / 2) + 'px';
+  }
+  const enter = {}, leave = {};
+  function show(i, push = true) {
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    if (leave[slides[cur].id]) leave[slides[cur].id]();
+    slides.forEach((s, j) => { s.hidden = j !== i; });
+    cur = i;
+    document.getElementById('b-count').textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = (100 * (i + 1) / slides.length) + '%';
+    const notes = document.getElementById('notes'); notes.textContent = slides[i].dataset.notes || '';
+    if (push) { try { history.replaceState(null, '', '#' + slides[i].id); } catch (e) { location.hash = slides[i].id; } }
+    if (enter[slides[i].id]) enter[slides[i].id]();
+  }
+  document.getElementById('b-prev').onclick = () => show(cur - 1);
+  document.getElementById('b-next').onclick = () => show(cur + 1);
+  document.getElementById('b-notes').onclick = () => { const n = document.getElementById('notes'); n.hidden = !n.hidden; };
+  const fullscreen = () => { const d = document.documentElement;
+    try { if (!document.fullscreenElement) (d.requestFullscreen && d.requestFullscreen()).catch(() => {}); else document.exitFullscreen(); } catch (e) {} };
+  document.getElementById('b-full').onclick = fullscreen;
+  addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(cur + 1); }
+    else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(cur - 1); }
+    else if (e.key === 'Home') show(0); else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key === 'f' || e.key === 'F') fullscreen();
+    else if (e.key === 'n' || e.key === 'N') document.getElementById('b-notes').click();
+  });
+  addEventListener('resize', fit);   // solo reescala: reiniciar las simulaciones en cada resize las congelaba
+  addEventListener('hashchange', () => { const i = slides.findIndex(s => '#' + s.id === location.hash); if (i >= 0 && i !== cur) show(i, false); });
+
+  // ── 1 · Portada: árbol de trayectorias en bucle ──────────────────────────
+  const cTitle = document.getElementById('c-title');
+  const simTitle = Sim(cTitle, { w: 1600, h: 900, T: 12, sub: 12, sigma: 0.075, groups: [{ S0: 0.55, n: 260 }],
+    barrier: { B: 0.12 }, y: [-0.25, 1.35], dur: 7000, alpha: 0.22, seed: 3,
+    onDone: () => simTitle.later(() => simTitle.start(Math.floor(Math.random() * 1e6)), 2200) });
+  enter.s1 = () => simTitle.start(); leave.s1 = () => simTitle.stop();
+
+  // ── 2 · La idea, con controles ───────────────────────────────────────────
+  const S0_2 = 0.45, T_2 = 12;
+  const sim2 = Sim(document.getElementById('c-idea'), { w: 960, h: 560, T: T_2, sub: 16, sigma: 0.08, groups: [{ S0: S0_2, n: 300 }],
+    barrier: { B: 0.2 }, y: [-0.25, 1.15], dur: 4200, seed: 11,
+    onUpdate: p => { document.getElementById('k2-sim').textContent = fmt(p[0]) + '%'; } });
+  function formula2() {
+    const s = sim2.cfg.sigma, B = sim2.cfg.barrier.B, d = S0_2 - B;
+    document.getElementById('k2-f').textContent = fmt(100 * 2 * Phi(-d / (s * Math.sqrt(T_2)))) + '%';
+    document.getElementById('o-sig').textContent = fmt(s, 3); document.getElementById('o-bar').textContent = fmt(B, 2);
+  }
+  let deb = 0;
+  document.getElementById('sl-sig').addEventListener('input', e => { sim2.set('sigma', +e.target.value); formula2(); clearTimeout(deb); deb = setTimeout(() => sim2.start(), 120); });
+  document.getElementById('sl-bar').addEventListener('input', e => { sim2.set('barrier', { B: +e.target.value }); formula2(); clearTimeout(deb); deb = setTimeout(() => sim2.start(), 120); });
+  document.getElementById('r2').onclick = () => sim2.start(Math.floor(Math.random() * 1e6));
+  enter.s2 = () => { formula2(); sim2.start(); }; leave.s2 = () => sim2.stop();
+
+  // ── 3 · Deciles ──────────────────────────────────────────────────────────
+  const svg3 = bars(document.getElementById('ch-deciles'), { w: 960, h: 560, cats: DECILES.map((_, i) => String(i + 1)),
+    series: [{ name: 'default real', color: COL.path, values: DECILES, label: v => fmt(v, v < 0.1 ? 3 : v < 1 ? 2 : 1) + '%' }],
+    log: true, yMin: 0.01, yMax: 40, ticks: [0.01, 0.1, 1, 10], fmtTick: t => String(t).replace('.', ',') + '%',
+    xLabel: 'decil del último P_2 (1 = el más bajo)', label: 'Default real por decil de P_2' });
+  enter.s3 = () => growBars(svg3);
+
+  // ── 4 · Variograma ───────────────────────────────────────────────────────
+  (function () {
+    const host = document.getElementById('ch-vario'), W = 960, H = 560, m = { l: 90, r: 30, t: 20, b: 60 };
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': 'Variograma de P_2' }, host);
+    const pw = W - m.l - m.r, ph = H - m.t - m.b, xs = h => m.l + (h / 12.5) * pw, ys = v => m.t + ph * (1 - v / 0.02);
+    for (const t of [0, 0.005, 0.01, 0.015, 0.02]) { el('line', { x1: m.l, x2: m.l + pw, y1: ys(t), y2: ys(t), stroke: COL.grid }, svg); txt(svg, m.l - 10, ys(t) + 5, String(t).replace('.', ','), { 'text-anchor': 'end' }); }
+    for (let h = 1; h <= 12; h++) txt(svg, xs(h), m.t + ph + 26, h, { 'text-anchor': 'middle' });
+    txt(svg, m.l + pw / 2, H - 8, 'plazo h (meses)', { 'text-anchor': 'middle' });
+    const line = el('line', { x1: xs(0), y1: ys(RUIDO), x2: xs(12.5), y2: ys(RUIDO + S_DIFF ** 2 * 12.5), stroke: COL.path, 'stroke-width': 3 }, svg);
+    const len = Math.hypot(xs(12.5) - xs(0), ys(RUIDO) - ys(RUIDO + S_DIFF ** 2 * 12.5));
+    line.setAttribute('stroke-dasharray', len);
+    const dots = VARIO.map((v, i) => el('circle', { cx: xs(i + 1), cy: ys(v), r: 8, fill: COL.fg }, svg));
+    txt(svg, xs(9.3), ys(0.0172), 'pendiente = σ² → σ = 0,037 por mes', { fill: COL.path, 'font-size': 17 });
+    txt(svg, xs(0.3), ys(0.0032), 'ruido de medición (no se acumula)', { fill: COL.muted, 'font-size': 14 });
+    enter.s4 = () => {
+      line.style.transition = 'none'; line.setAttribute('stroke-dashoffset', REDUCED ? 0 : len);
+      dots.forEach(d => { d.style.transition = 'none'; d.style.opacity = REDUCED ? 1 : 0; });
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        dots.forEach((d, i) => { d.style.transition = `opacity .3s ${i * 0.08}s`; d.style.opacity = 1; });
+        line.style.transition = 'stroke-dashoffset 1.4s ease .9s'; line.setAttribute('stroke-dashoffset', 0);
+      }));
+    };
+  })();
+
+  // ── 5 · Barrera clásica: real vs inventada ───────────────────────────────
+  const B_CL = -0.320, base5 = { w: 640, h: 470, T: 4, sub: 25, groups: [{ S0: 0.45, n: 300 }], barrier: { B: B_CL }, y: [-0.75, 1.2], dur: 4000 };
+  const sim5a = Sim(document.getElementById('c-cl-a'), Object.assign({}, base5, { sigma: S_DIFF, seed: 21, onUpdate: p => { document.getElementById('k5a').textContent = fmt(p[0]) + '%'; } }));
+  const sim5b = Sim(document.getElementById('c-cl-b'), Object.assign({}, base5, { sigma: 0.1823, seed: 22, onUpdate: p => { document.getElementById('k5b').textContent = fmt(p[0]) + '%'; } }));
+  document.getElementById('r5').onclick = () => { const s = Math.floor(Math.random() * 1e6); sim5a.start(s); sim5b.start(s + 1); };
+  enter.s5 = () => { sim5a.start(); sim5b.start(); }; leave.s5 = () => { sim5a.stop(); sim5b.stop(); };
+
+  // ── 6 · Barrera borrosa, a escala real ───────────────────────────────────
+  const sim6 = Sim(document.getElementById('c-borrosa'), { w: 960, h: 600, T: 4, sub: 25, sigma: S_DIFF,
+    groups: [{ S0: 0.80, n: 400 }, { S0: 0.45, n: 400 }, { S0: 0.15, n: 400 }],
+    barrier: { B0: -0.0953, sl: 0.2749 }, y: [-0.75, 1.0], dur: 5000, density: true, alpha: 0.18, seed: 5,
+    onUpdate: p => p.forEach((v, i) => { document.getElementById('k6-' + i).textContent = fmt(v) + '%'; }) });
+  document.getElementById('r6').onclick = () => sim6.start(Math.floor(Math.random() * 1e6));
+  enter.s6 = () => sim6.start(); leave.s6 = () => sim6.stop();
+
+  // ── 7 · Calibración por nivel ────────────────────────────────────────────
+  const svg7 = bars(document.getElementById('ch-cola'), { w: 960, h: 520, cats: COLA.cats, bottom: 64,
+    series: [{ name: 'observado', color: COL.fg, values: COLA.obs }, { name: 'barrera borrosa', color: COL.path, values: COLA.bor },
+      { name: 'probit', color: COL.amber, values: COLA.pro }, { name: 'logit', color: COL.gray, values: COLA.log }],
+    log: true, yMin: 0.05, yMax: 100, ticks: [0.1, 1, 10, 100], fmtTick: t => String(t).replace('.', ',') + '%',
+    xLabel: 'nivel de P_2 (clientes de test)', label: 'Calibración por nivel de P_2' });
+  enter.s7 = () => growBars(svg7);
+
+  // ── 8 · Subyacentes ──────────────────────────────────────────────────────
+  const svg8 = bars(document.getElementById('ch-sub'), { w: 960, h: 520, cats: SUB.cats,
+    series: [{ name: 'logit lineal', color: COL.gray, values: SUB.logit, label: v => fmt(v, 2) },
+      { name: 'probit', color: COL.amber, values: SUB.probit, label: v => fmt(v, 2) },
+      { name: 'barrera borrosa', color: COL.path, values: SUB.bor, label: v => fmt(v, 2) }],
+    yMin: 0, yMax: 1.4, ticks: [0, 0.4, 0.8, 1.2], fmtTick: t => fmt(t, 1), xLabel: 'variable usada como subyacente', label: 'Calibración por subyacente' });
+  enter.s8 = () => growBars(svg8);
+
+  // ── 9 · Perfil de volatilidad ────────────────────────────────────────────
+  (function () {
+    const host = document.getElementById('ch-perfil'), W = 960, H = 560, m = { l: 90, r: 30, t: 50, b: 70 };
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': 'Perfil de volatilidad' }, host);
+    const pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const xs = i => m.l + pw * (i + 0.5) / PERFIL.k.length, ys = v => m.t + ph * (1 - (v - 57.9) / (58.8 - 57.9));
+    el('rect', { x: xs(0) - 40, y: m.t, width: xs(3) - xs(0) + 80, height: ph, fill: COL.path, opacity: 0.08 }, svg);
+    txt(svg, (xs(0) + xs(3)) / 2, m.t - 16, 'ajuste prácticamente igual', { 'text-anchor': 'middle', fill: COL.path, 'font-size': 16 });
+    for (const t of [58.0, 58.2, 58.4, 58.6, 58.8]) { el('line', { x1: m.l, x2: m.l + pw, y1: ys(t), y2: ys(t), stroke: COL.grid }, svg); txt(svg, m.l - 10, ys(t) + 5, fmt(t, 1), { 'text-anchor': 'end' }); }
+    const pts = PERFIL.ll.map((v, i) => `${xs(i)},${ys(v)}`).join(' ');
+    const pl = el('polyline', { points: pts, fill: 'none', stroke: COL.fg, 'stroke-width': 2.5 }, svg);
+    PERFIL.ll.forEach((v, i) => {
+      el('circle', { cx: xs(i), cy: ys(v), r: 7, fill: i === 2 ? COL.path : COL.fg }, svg);
+      txt(svg, xs(i), m.t + ph + 26, fmt(PERFIL.k[i], PERFIL.k[i] < 1 ? 2 : 0) + '×', { 'text-anchor': 'middle', fill: COL.fg, 'font-size': 16 });
+      txt(svg, xs(i), ys(v) - 18, PERFIL.umbral[i] + '% borde', { 'text-anchor': 'middle', fill: i === 2 ? COL.path : COL.muted, 'font-size': 14 });
+    });
+    txt(svg, m.l + pw / 2, H - 10, 'volatilidad fijada (múltiplo de la real, 0,037/mes)', { 'text-anchor': 'middle' });
+    const len = pl.getTotalLength ? 2000 : 0; pl.setAttribute('stroke-dasharray', len);
+    enter.s9 = () => { pl.style.transition = 'none'; pl.setAttribute('stroke-dashoffset', REDUCED ? 0 : len);
+      requestAnimationFrame(() => requestAnimationFrame(() => { pl.style.transition = 'stroke-dashoffset 1.6s ease'; pl.setAttribute('stroke-dashoffset', 0); })); };
+  })();
+
+  // ── 10 · Alertas ─────────────────────────────────────────────────────────
+  const svg10 = bars(document.getElementById('ch-alertas'), { w: 960, h: 520, cats: ALERTA.cats,
+    series: [{ name: 'observado', color: COL.fg, values: ALERTA.obs, label: v => fmt(v) },
+      { name: 'barrera (principal)', color: COL.path, values: ALERTA.b2, label: v => fmt(v) },
+      { name: 'barrera sin ruido (exploratoria)', color: COL.teal, values: ALERTA.b1, label: v => fmt(v) },
+      { name: 'matriz de transición', color: COL.amber, values: ALERTA.m, label: v => fmt(v) }],
+    yMin: 0, yMax: 17, ticks: [0, 5, 10, 15], fmtTick: t => t + '%', xLabel: 'política de alerta del banco', label: 'Cruces a 6 meses' });
+  enter.s10 = () => growBars(svg10);
+
+  // ── Arranque ─────────────────────────────────────────────────────────────
+  fit();
+  const start = slides.findIndex(s => '#' + s.id === location.hash);
+  show(start >= 0 ? start : 0, false);
+})();
+</script>
+
+</body>
+</html>
