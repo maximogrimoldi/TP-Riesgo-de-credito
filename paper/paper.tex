@@ -118,8 +118,8 @@ es 4.9 veces la observada. Segundo, si el umbral de cada cliente es incierto
 predice igual que un probit sobre el mismo nivel, de forma robusta; cuando
 el movimiento es despreciable frente a esa incertidumbre, los dos modelos
 coinciden exactamente. Tercero, en una aplicación con umbral conocido, la
-alerta temprana, un test con protocolo registrado de antemano muestra que
-una matriz de transición predice mejor. El hallazgo se parece al de
+alerta temprana, un test cuyos criterios de éxito se fijaron antes de ver
+los resultados muestra que una matriz de transición predice mejor. El hallazgo se parece al de
 \citet{bharath2008forecasting} para empresas: la forma funcional del modelo
 estructural sirve, pero el modelo no agrega información propia.
 
@@ -323,8 +323,9 @@ desaparece la incertidumbre que domina la sección~4.3, y la pregunta, la
 probabilidad de cruzar el umbral en los próximos $h$ meses, es un problema
 de barrera que puede evaluarse con el propio panel.
 
-Para evitar elegir variantes después de ver los resultados, el protocolo
-quedó registrado en el repositorio antes de correr el análisis (anexo~D).
+Para evitar elegir el modelo después de ver los resultados, los criterios
+de éxito se escribieron y fecharon antes del análisis y se aplicaron sin
+cambios, una práctica conocida como pre-registro (anexo~D).
 Se estima con los clientes de entrenamiento y los resúmenes 1 a 7, y se
 evalúa en los clientes de prueba desde el resumen 7, fuera de muestra y
 fuera de tiempo. Los umbrales son los percentiles 10, 20 y 30 de \Pdos{}
@@ -519,8 +520,10 @@ B\_9 & 0.832 & 1.13 & 1.21 & 0.89 & 0.51 \\
 
 \section{Protocolo de la aplicación}
 
-El protocolo (\texttt{PROTOCOLO\_08.md}) se registró en el repositorio antes
-de correr el análisis y fija los datos, los umbrales, los modelos (el
+El protocolo de la aplicación se escribió antes de correr el análisis y
+quedó fechado en el historial de versiones del código del trabajo, de modo
+que puede verificarse que los criterios no cambiaron después de conocer los
+resultados. Fija los datos, los umbrales, los modelos (el
 principal y cuatro alternativos: volatilidad del variograma, volatilidad por
 tramo de nivel, matriz de transición y cohorte empírica), las métricas y los
 criterios de la Tabla~2. Hubo dos desvíos, ambos documentados. Antes de usar
