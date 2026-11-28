@@ -1,0 +1,535 @@
+% ============================================================
+% El default como opción barrera (TP de Riesgo de Crédito)
+% Compilar con XeLaTeX o tectonic: requiere la fuente Times New Roman.
+% Los números salen de ../resultados/tablas (generadas por analisis/0*.py).
+% ============================================================
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[a4paper,margin=2.54cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{newtxmath}
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\usepackage[spanish,es-tabla,es-noshorthands,es-nodecimaldot]{babel}
+\unaccentedoperators
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{graphicx}
+\usepackage{booktabs,array,tabularx}
+\usepackage[labelfont=bf,textfont=it,labelsep=newline,justification=raggedright,singlelinecheck=false,skip=4pt]{caption}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage[round,authoryear]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{12pt}{6pt}
+\titlespacing*{\subsection}{0pt}{8pt}{4pt}
+\renewcommand{\cftsecaftersnum}{.}
+\renewcommand{\cftsubsecaftersnum}{.}
+\renewcommand{\cftdot}{.}
+
+\addto\captionsspanish{%
+  \renewcommand{\contentsname}{Índice}%
+  \renewcommand{\listtablename}{Lista de tablas}%
+  \renewcommand{\listfigurename}{Lista de figuras}%
+  \renewcommand{\refname}{Referencias}%
+}
+
+\newcommand{\en}[1]{\textit{#1}}
+\newcommand{\Pdos}{$P_2$}
+\newcommand{\nota}[1]{\par\vspace{2pt}\raggedright\footnotesize\textit{Nota.} #1}
+
+\setlength{\bibsep}{4pt}
+\setlength{\bibhang}{1.27cm}
+
+\graphicspath{{../resultados/figuras/}}
+
+\begin{document}
+
+% ============================================================
+% PORTADA
+% ============================================================
+\pagenumbering{alph}
+\begin{titlepage}
+\centering
+\IfFileExists{logo_udesa.png}{%
+  \includegraphics[width=7cm]{logo_udesa.png}\par}{%
+  \fbox{\parbox[c][2.5cm][c]{4.5cm}{\centering [Logo UdeSA]}}\par}
+\vspace{1.2cm}
+{\Large\bfseries Universidad de San Andrés\par}
+\vspace{0.4cm}
+{\large Escuela de Negocios\par}
+\vspace{0.2cm}
+{\large Licenciatura en Finanzas\par}
+\vspace{0.2cm}
+{\large Riesgo de Crédito\par}
+\vspace{2cm}
+{\Large\bfseries El \en{default} como opción barrera\par}
+\vspace{0.4cm}
+{\large Un modelo estructural para crédito de consumo con datos de comportamiento de tarjetas\par}
+\vspace{2.2cm}
+{\large
+Juan Cruz Albamonte \quad Legajo N.º 35358\par
+\vspace{0.2cm}
+Máximo Grimoldi \quad Legajo N.º 35126\par}
+\vfill
+{\large Victoria, provincia de Buenos Aires, 28 de noviembre de 2026\par}
+\end{titlepage}
+
+% ============================================================
+% INDICE Y LISTAS
+% ============================================================
+\pagenumbering{roman}
+\setcounter{page}{1}
+\tableofcontents
+\listoftables
+\listoffigures
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% ============================================================
+\section{Introducción}
+% ============================================================
+
+Los modelos estructurales de riesgo de crédito tratan el \en{default} como
+el ejercicio de una opción. En \citet{merton1974pricing}, los accionistas
+tienen una opción de compra sobre los activos de la empresa con precio de
+ejercicio igual a la deuda, y el \en{default} ocurre si al vencimiento los
+activos no alcanzan para pagarla. \citet{black1976valuing} permiten que
+ocurra antes, cuando el valor de los activos toca una barrera: la
+probabilidad de \en{default} (PD) pasa a ser el precio, sin descuento, de una
+opción digital \en{down-and-in}. En crédito corporativo estos modelos son
+habituales; en crédito de consumo los antecedentes son escasos.
+\citet{andrade2007structural} proponen un modelo estructural para préstamos
+a personas que usa un \en{score} de buró como medida de solvencia, pero no
+lo contrastan con modelos estadísticos que usen la misma información.
+
+Este trabajo pregunta si la lógica de opciones aporta algo para predecir el
+\en{default} de personas. Usamos los resúmenes mensuales de 458\,913
+clientes de tarjeta de crédito publicados por \citet{amex2022}, tomamos como
+subyacente una variable continua que se mueve todos los meses, medimos su
+volatilidad sin usar los \en{defaults} y calibramos una barrera. Obtenemos
+tres resultados. Primero, la barrera de libro solo ajusta si su volatilidad
+es 4.9 veces la observada. Segundo, si el umbral de cada cliente es incierto
+(barrera \textit{borrosa}), el modelo ajusta con la volatilidad real y
+predice igual que un probit sobre el mismo nivel, de forma robusta; cuando
+el movimiento es despreciable frente a esa incertidumbre, los dos modelos
+coinciden exactamente. Tercero, en una aplicación con umbral conocido, la
+alerta temprana, un test con protocolo registrado de antemano muestra que
+una matriz de transición predice mejor. El hallazgo se parece al de
+\citet{bharath2008forecasting} para empresas: la forma funcional del modelo
+estructural sirve, pero el modelo no agrega información propia.
+
+La sección~2 describe los datos y el subyacente; la sección~3, el modelo;
+la sección~4, los resultados; la sección~5, la aplicación; la sección~6
+concluye. Los anexos detallan la limpieza, la derivación del modelo, las
+pruebas de robustez y el protocolo.
+
+% ============================================================
+\section{Datos y subyacente}
+% ============================================================
+
+\subsection{Datos}
+
+Cada cliente tiene hasta 13 resúmenes mensuales entre marzo de 2017 y marzo
+de 2018 (5\,531\,451 filas; el 84.1\,\% de los clientes tiene los 13), con
+unas 190 variables anonimizadas, agrupadas en atraso, gasto, pago, saldo y
+riesgo. La etiqueta vale 1 si el cliente no paga el saldo adeudado en los
+120 días posteriores a su último resumen. Dos rasgos condicionan el
+análisis: la etiqueta no informa en qué momento de esa ventana ocurre el
+\en{default}, y todos los clientes llegan activos a marzo de 2018. Además,
+la muestra conserva a todos los clientes que caen y solo al 5\,\% de los que
+no: la tasa del archivo es 25.9\,\%, y ponderando por 20 a los que no caen,
+como hacemos en todas las tasas y métricas, la tasa real es 1.7\,\%. La
+partición es por cliente: 70\,\% para estimar y 30\,\% para evaluar.
+
+AMEX sumó a las variables un ruido uniforme entre 0 y 0.01, que se detecta
+sin ambigüedad en las variables enteras y que quitamos con
+$\lfloor 100x\rfloor/100$. No recortamos valores negativos ni saltos, porque
+concentran el riesgo (anexo~A).
+
+\subsection{Subyacente}
+
+El modelo necesita una variable continua, observada con frecuencia, que se
+mueva y que se relacione en forma monótona con el \en{default}. Usamos
+\Pdos, del grupo de pagos: tiene resolución 0.01, falta en el 0.83\,\% de
+las filas, cambia todos los meses y ordena el riesgo por sí sola (AUC 0.917).
+El \en{default} real cae de 24.0\,\% en el decil más bajo de \Pdos{} a
+0.015\,\% en el más alto. No sabemos qué mide la variable; es plausible que
+sea un \en{score} interno de AMEX. El problema es análogo al de
+\citet{merton1974pricing}, cuyo subyacente, el valor de los activos, tampoco
+se observa y se infiere del precio de las acciones, que ya incorpora la
+expectativa de \en{default}. Lo que importa es que el subyacente no se
+construya ajustándolo a los \en{defaults} de la muestra: un índice así sería
+ya una PD, y la barrera no agregaría nada.
+
+% ============================================================
+\section{Modelo}
+% ============================================================
+
+\subsection{Barrera clásica}
+
+Sea $S_0$ el último valor de \Pdos{} de un cliente, $B$ la barrera y
+$d=S_0-B$. Si \Pdos{} sigue un movimiento browniano con deriva $\mu$ y
+volatilidad $\sigma$, la probabilidad de tocar $B$ antes de $T$ es
+\begin{equation}\label{eq:barrera}
+P=\Phi\!\left(\frac{-d-\mu T}{\sigma\sqrt{T}}\right)
+ +e^{-2\mu d/\sigma^{2}}\,\Phi\!\left(\frac{-d+\mu T}{\sigma\sqrt{T}}\right),
+\end{equation}
+que sin deriva se reduce a $P=2\,\Phi\!\left(-d/(\sigma\sqrt{T})\right)$. El
+factor 2 proviene del principio de reflexión: por cada trayectoria que toca
+$B$ y termina por encima hay una simétrica que termina por debajo. El
+horizonte es $T=4$ meses, el de la etiqueta.
+
+\subsection{Dinámica del subyacente}
+
+Si \Pdos{} es un browniano observado con un error de medición independiente
+de varianza $\eta^{2}$, la varianza del cambio a $h$ meses es lineal en $h$:
+\begin{equation}\label{eq:variograma}
+\gamma(h)=\operatorname{Var}\left[X_{t+h}-X_{t}\right]=\sigma^{2}h+2\eta^{2}.
+\end{equation}
+Estimamos $\gamma(h)$ para $h=1,\dots,12$ con los 266\,672 clientes de
+entrenamiento que tienen los 13 resúmenes. La recta ajustada con
+$h=2,\dots,12$ tiene $R^{2}=0.999$ y pendiente $\sigma^{2}$, con
+$\sigma=0.0374$ por mes (Figura~A1). La volatilidad queda medida sin usar los
+\en{defaults}. El ajuste tiene cuatro desvíos que tratamos como
+limitaciones: la volatilidad depende del nivel (0.059 entre 0.1 y 0.2, cerca
+de la barrera, y 0.023 en el tope de la escala); los cambios tienen colas
+pesadas (curtosis en exceso de 16; los cambios de más de tres desvíos
+ocurren el 2.24\,\% de las veces, contra 0.27\,\% en una normal); en el
+decil de menor nivel, los clientes cuyo \Pdos{} bajó más de 0.05 en tres
+meses caen 1.8 veces más que los que subieron, lo que sugiere dependencia
+del camino; y la variable está acotada en 1.
+
+\subsection{Barrera borrosa}
+
+Dos clientes con el mismo \Pdos{} pueden tener umbrales de quiebre distintos
+por características que \Pdos{} no observa. Modelamos el umbral de cada
+cliente como $B\sim\mathcal{N}(B_0,s^{2})$ y promediamos la probabilidad de
+la barrera clásica sobre esa incertidumbre. Con $\mu=0$ y $\sigma$ fija en
+el valor medido, el modelo tiene forma cerrada (anexo~B):
+\begin{equation}\label{eq:borrosa}
+P=1+\Phi(b)-2\,\Phi_{2}(\rho b,\,b;\,\rho),\qquad
+b=\frac{S_0-B_0}{s},\qquad \rho=\frac{s}{\sqrt{s^{2}+\sigma^{2}T}},
+\end{equation}
+donde $\Phi_2$ es la distribución normal bivariada estándar con correlación
+$\rho$. Cuando el movimiento es despreciable frente a la incertidumbre del
+umbral ($\rho\to1$), (\ref{eq:borrosa}) converge a
+$\Phi\left((B_0-S_0)/s\right)$, un probit en $S_0$. La idea de un umbral
+individual con distribución normal es, de hecho, la interpretación original
+del probit \citep{bliss1934method}; lo que agrega la opción es el movimiento
+y el horizonte. La Figura~1 muestra el modelo calibrado, a escala.
+
+Los parámetros se estiman por máxima verosimilitud ponderada sobre 60\,000
+clientes de entrenamiento y se evalúan sobre los de prueba (299\,792 y
+128\,621 clientes con seis resúmenes o más). Comparamos con un logit y un
+probit sobre $S_0$, que usan la misma información y la misma cantidad de
+parámetros, y con un logit con \en{splines} del nivel como referencia
+flexible.
+
+\begin{figure}[htbp]
+\caption{Movimiento real del cliente frente a la incertidumbre del umbral}
+\label{fig:idea}
+\centering
+\includegraphics[width=0.78\textwidth]{05_idea.png}
+\nota{Trayectorias simuladas con la volatilidad medida de \Pdos{} durante el horizonte de cuatro meses, para tres clientes; franjas: $B_0\pm0.5s$, $\pm s$ y $\pm2s$, con $B_0=-0.095$ y $s=0.275$. La PD de cada cliente se calcula con (\ref{eq:borrosa}). Elaboración propia.}
+\end{figure}
+
+% ============================================================
+\section{Resultados}
+% ============================================================
+
+\subsection{La barrera clásica necesita inventar volatilidad}
+
+Con la volatilidad de cada cliente, estimada con sus propios resúmenes, la
+barrera ordena peor que el logit (AUC 0.840 contra 0.921) y predice una PD
+media de 3.40\,\% frente a 1.67\,\% observada (Tabla~1). Con 13 datos la
+volatilidad individual es ruidosa, y la fórmula divide la distancia por
+ella. Con una volatilidad común libre el ajuste mejora (AUC 0.919), pero la
+máxima verosimilitud elige $\sigma=0.182$ por mes, 4.9 veces la medida. La
+causa es que el \en{default} cae en forma gradual a lo largo de todo el
+rango de \Pdos{}, mientras que en cuatro meses un cliente se mueve en torno a
+0.075: con la volatilidad real, una barrera fija produce un escalón. La
+volatilidad inflada no es un parámetro estructural: calibrado a cuatro meses
+y aplicado a diez, el modelo predice una tasa de 8.7\,\% frente a 1.5\,\%
+observada.
+
+\begin{table}[htbp]
+\caption{Desempeño fuera de muestra (clientes de prueba, horizonte de cuatro meses)}
+\label{tab:resultados}
+\small
+\setstretch{1.1}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xcccc@{}}
+\toprule
+Modelo & AUC & \en{Log-loss} & PD media, en \% & Error de calibración (pp) \\
+\midrule
+Logit sobre el nivel & 0.921 & 0.0586 & 1.67 & 0.63 \\
+Probit sobre el nivel & 0.921 & 0.0580 & 1.67 & 0.23 \\
+Logit con \en{splines} del nivel & 0.921 & 0.0579 & 1.68 & 0.11 \\
+Barrera clásica, $\sigma$ de cada cliente & 0.840 & 0.0919 & 3.40 & 4.93 \\
+Barrera clásica, $\sigma$ común calibrada & 0.919 & 0.0586 & 1.67 & 0.38 \\
+Barrera borrosa & 0.921 & 0.0580 & 1.69 & 0.31 \\
+Barrera borrosa con tendencia & 0.920 & 0.0581 & 1.69 & 0.31 \\
+\bottomrule
+\end{tabularx}
+\nota{\en{Default} observado: 1.67\,\%. Error de calibración: diferencia absoluta media entre la PD predicha y la tasa observada en los diez deciles de riesgo. Métricas ponderadas por 20 para los clientes que no caen. Elaboración propia.}
+\end{table}
+
+\subsection{La barrera borrosa predice como un probit}
+
+Con $\sigma=0.0374$ fija, la calibración da $B_0=-0.095$ y $s=0.275$. El AUC
+coincide con el del logit y el del probit por construcción, porque los tres
+son funciones crecientes de $S_0$. En calibración, la barrera borrosa mejora
+al logit (0.31 contra 0.63 puntos porcentuales por decil) y empata con el
+probit: 0.31 contra 0.23 en la partición base y 0.27 contra 0.26 en diez
+particiones, con la barrera mejor en cuatro de ellas. Sus predicciones
+tienen una correlación de 0.99999 con las del probit, consistente con
+$\rho=0.965$ en (\ref{eq:borrosa}). El resultado es robusto (anexo~C): los
+parámetros varían poco entre particiones ($B_0$ entre $-0.112$ y $-0.093$;
+$s$ entre 0.273 y 0.283); con otras tres variables como subyacente la
+barrera calibra igual o mejor que el probit; en la cola sigue al probit
+(68.5\,\% y 67.1\,\% predichos frente a 60.0\,\% observado para
+$P_2<-0.1$, contra 78.9\,\% del logit); y en clientes con uno a cinco
+resúmenes, que no se usaron para calibrar, predice 2.67\,\% frente a
+2.79\,\% observado.
+
+\subsection{Qué identifican los datos}
+
+Con $\sigma$ fija en el valor medido, el umbral explica el 93\,\% de la
+varianza total, $s^{2}/(s^{2}+\sigma^{2}T)$. Ese número es un supuesto y no
+una medición: fijando $\sigma$ entre 0.25 y 2 veces la medida y recalibrando,
+el \en{log-loss} fuera de muestra varía menos de 0.05\,\% y la parte del
+umbral va de 100\,\% a 75\,\% (Tabla~C1). Lo que sí indican los datos es que
+el movimiento no es necesario para ajustar: el mejor ajuste se obtiene con
+la menor volatilidad probada. En la misma línea, el 65\,\% de la PD media a
+cuatro meses ya está en $T=0$, por clientes cuyo umbral queda por encima de
+su nivel actual. Tampoco puede validarse la estructura temporal: recortar la
+historia no cambia la etiqueta, que sigue midiendo la misma ventana final
+sobre clientes que sobrevivieron hasta ella.
+
+% ============================================================
+\section{Aplicación: alerta temprana con umbral conocido}
+% ============================================================
+
+Los bancos no esperan al \en{default} para actuar: fijan umbrales de acción
+sobre el \en{score} de comportamiento para reducir límites, iniciar
+cobranza preventiva o identificar un aumento significativo del riesgo que,
+bajo IFRS~9, obliga a provisionar la pérdida esperada de toda la vida del
+crédito \citep{iasb2014ifrs9}. En ese uso el umbral es conocido, de modo que
+desaparece la incertidumbre que domina la sección~4.3, y la pregunta, la
+probabilidad de cruzar el umbral en los próximos $h$ meses, es un problema
+de barrera que puede evaluarse con el propio panel.
+
+Para evitar elegir variantes después de ver los resultados, el protocolo
+quedó registrado en el repositorio antes de correr el análisis (anexo~D).
+Se estima con los clientes de entrenamiento y los resúmenes 1 a 7, y se
+evalúa en los clientes de prueba desde el resumen 7, fuera de muestra y
+fuera de tiempo. Los umbrales son los percentiles 10, 20 y 30 de \Pdos{}
+(0.46, 0.58 y 0.66). El modelo principal es el browniano con la volatilidad
+de los cambios observados y la corrección por monitoreo discreto de
+\citet{broadie1997continuity}; la referencia es una matriz de transición
+mensual por tramos de 0.05 con un estado absorbente. La Tabla~2 resume el
+resultado: la barrera no cumple ninguno de los dos criterios y sobreestima
+los cruces (a seis meses, 10.9\,\% frente a 7.0\,\% observado y 7.8\,\% de
+la matriz, para el umbral intermedio). La variante con la volatilidad del
+variograma casi empata con la matriz usando un solo parámetro, pero calibra
+peor (2.6 contra 0.9 puntos porcentuales a seis meses) y fue definida como
+secundaria; confirmarla requiere un test nuevo sobre datos no observados.
+
+\begin{table}[htbp]
+\caption{Alerta temprana: criterios registrados antes del análisis}
+\label{tab:alertas}
+\small
+\setstretch{1.1}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xcccc@{}}
+\toprule
+Criterio & Barrera & Matriz & Razón & Regla \\
+\midrule
+C1. Precisión a 1--6 meses (Brier $\times$1000) & 37.41 & 35.00 & 1.069 & $\le 1.05$ \\
+C2. Extrapolación a 4--6 meses con 4 resúmenes & 49.03 & 45.30 & 1.082 & $<1$ \\
+\midrule
+Exploratorio: $\sigma$ del variograma, C1 / C2 & 35.12 / 46.12 & 35.00 / 45.30 & 1.003 / 1.018 & -- \\
+\bottomrule
+\end{tabularx}
+\nota{Brier score ponderado de la probabilidad de cruzar el umbral, promedio de tres umbrales y de los horizontes indicados. Veredicto registrado: si no se cumple ningún criterio, la matriz de transición es mejor para este uso. Elaboración propia.}
+\end{table}
+
+% ============================================================
+\section{Conclusiones}
+% ============================================================
+
+La lógica de opciones aplicada al crédito de consumo da una respuesta en
+tres partes. La barrera de libro, con la volatilidad observada del
+subyacente, no explica los \en{defaults}: necesita casi cinco veces esa
+volatilidad y se desborda al alargar el plazo. Con un umbral individual
+incierto, el modelo ajusta con la volatilidad real y predice igual que un
+probit, de forma robusta entre particiones, subyacentes y clientes con poca
+historia. Su aporte es interpretativo: a cuatro meses, el cliente se mueve
+poco frente a lo que no sabemos sobre su umbral, de modo que el riesgo de
+corto plazo depende de dónde está cada cliente y no de cuánto se mueve. Como
+herramienta de alerta temprana, un test con criterios fijados de antemano
+favorece a la matriz de transición.
+
+Las limitaciones son cuatro. No sabemos qué mide \Pdos{}, que podría ser un
+\en{score} de AMEX; la etiqueta no fecha el \en{default} y solo incluye
+clientes activos al cierre, lo que impide validar la estructura temporal
+del modelo; el browniano es una aproximación, con volatilidad dependiente
+del nivel, saltos y signos de dependencia del camino; y la división entre
+movimiento e incertidumbre del umbral no está identificada a cuatro meses.
+La extensión natural es estimar el modelo con datos que registren la fecha
+del \en{default} y un \en{score} continuo mensual, donde la barrera y el
+probit dejan de coincidir y la parte temporal del modelo puede ponerse a
+prueba.
+
+% ============================================================
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{Referencias}
+\begin{thebibliography}{99}
+\raggedright
+
+\bibitem[American Express(2022)]{amex2022}
+American Express. (2022). \textit{AMEX default prediction} [Conjunto de datos]. Kaggle. https://www.kaggle.com/competitions/amex-default-prediction
+
+\bibitem[Bharath y Shumway(2008)]{bharath2008forecasting}
+Bharath, S. T., y Shumway, T. (2008). Forecasting default with the Merton distance to default model. \textit{The Review of Financial Studies, 21}(3), 1339--1369. https://doi.org/10.1093/rfs/hhn044
+
+\bibitem[Black y Cox(1976)]{black1976valuing}
+Black, F., y Cox, J. C. (1976). Valuing corporate securities: Some effects of bond indenture provisions. \textit{The Journal of Finance, 31}(2), 351--367.
+
+\bibitem[Bliss(1934)]{bliss1934method}
+Bliss, C. I. (1934). The method of probits. \textit{Science, 79}(2037), 38--39. https://doi.org/10.1126/science.79.2037.38
+
+\bibitem[Broadie et~al.(1997)]{broadie1997continuity}
+Broadie, M., Glasserman, P., y Kou, S. (1997). A continuity correction for discrete barrier options. \textit{Mathematical Finance, 7}(4), 325--349. https://doi.org/10.1111/1467-9965.00035
+
+\bibitem[de Andrade y Thomas(2007)]{andrade2007structural}
+de Andrade, F. W. M., y Thomas, L. C. (2007). Structural models in consumer credit. \textit{European Journal of Operational Research, 183}(3), 1569--1581. https://doi.org/10.1016/j.ejor.2006.07.049
+
+\bibitem[IASB(2014)]{iasb2014ifrs9}
+International Accounting Standards Board. (2014). \textit{IFRS 9 Financial instruments}. IFRS Foundation.
+
+\bibitem[Merton(1974)]{merton1974pricing}
+Merton, R. C. (1974). On the pricing of corporate debt: The risk structure of interest rates. \textit{The Journal of Finance, 29}(2), 449--470. https://doi.org/10.1111/j.1540-6261.1974.tb03058.x
+
+\end{thebibliography}
+
+% ============================================================
+% ANEXOS
+% ============================================================
+\clearpage
+\appendix
+\renewcommand{\thetable}{\Alph{section}\arabic{table}}
+\renewcommand{\thefigure}{\Alph{section}\arabic{figure}}
+\counterwithin{table}{section}
+\counterwithin{figure}{section}
+\renewcommand{\thetable}{\Alph{section}\arabic{table}}
+\renewcommand{\thefigure}{\Alph{section}\arabic{figure}}
+\phantomsection
+\addcontentsline{toc}{section}{Anexos}
+
+\section{Limpieza de datos}
+
+El panel no tiene filas duplicadas, todas las etiquetas tienen historia y
+todos los clientes terminan en marzo de 2018. Las decisiones de limpieza
+fueron las siguientes. El ruido agregado por AMEX se quita con
+$\lfloor 100x\rfloor/100$: en tres variables enteras, el 100\,\% de los
+valores cae en $[k,k+0.01)$, y en \Pdos{} los valores mayores que 1 (2.6\,\%
+de las filas) eran el tope de la escala más ruido. Los valores negativos se
+conservan, porque con $P_2<0$ cae más de la mitad de los clientes. Los picos
+aislados (0.04\,\% de las filas) se conservan como parte del fenómeno. Los
+faltantes no son al azar (con \Pdos{} faltante en algún mes, el
+\en{default} es 3.9\,\% contra 1.7\,\%); se descartan las filas y se
+documenta el sesgo. El nivel actual se mide con el último valor, que ordena
+mejor que los promedios recientes (AUC 0.917 contra 0.913), elegido con
+clientes de entrenamiento. Medir el tiempo en días calendario en lugar de
+resúmenes cambia el AUC en el cuarto decimal.
+
+\begin{figure}[htbp]
+\caption{Variograma de \Pdos{} y distribución de los cambios mensuales}
+\label{fig:variograma}
+\centering
+\includegraphics[width=0.92\textwidth]{03_movimiento.png}
+\nota{Clientes de entrenamiento con 13 resúmenes. La recta se ajusta con $h=2,\dots,12$; la ordenada corresponde al error de medición. Elaboración propia.}
+\end{figure}
+
+\section{Derivación de la barrera borrosa}
+
+Sea $\tilde s=\sigma\sqrt{T}$. Condicional en el umbral $B$, la probabilidad
+de tocarlo es 1 si $B\ge S_0$ y $2\Phi\left((B-S_0)/\tilde s\right)$ si
+$B<S_0$. Escribiendo $B=B_0+sZ$ con $Z$ normal estándar,
+\[
+P=\Phi(-b)+2\,\mathbb{E}\!\left[\Phi(\alpha Z-\beta)\,\mathbf{1}\{Z<b\}\right],
+\qquad \alpha=\frac{s}{\tilde s},\quad \beta=\frac{S_0-B_0}{\tilde s}.
+\]
+Con $W$ normal estándar independiente de $Z$,
+$\Phi(\alpha Z-\beta)=\Pr(W\le\alpha Z-\beta\mid Z)$. La variable
+$U=(\alpha Z-W)/\sqrt{1+\alpha^{2}}$ es normal estándar, con correlación
+$\rho=\alpha/\sqrt{1+\alpha^{2}}$ con $Z$, y el evento equivale a
+$U\ge\beta/\sqrt{1+\alpha^{2}}=\rho b$. Entonces la esperanza es
+$\Pr(U\ge\rho b,\,Z<b)=\Phi(b)-\Phi_2(\rho b,b;\rho)$ y
+$P=\Phi(-b)+2\Phi(b)-2\Phi_2(\rho b,b;\rho)$, que es (\ref{eq:borrosa}). Con
+$\rho=1$, $\Phi_2(b,b;1)=\Phi(b)$ y $P=\Phi(-b)$. La fórmula se verificó
+contra integración numérica y simulación.
+
+\section{Pruebas de robustez}
+
+\begin{table}[htbp]
+\caption{Perfil de verosimilitud con la volatilidad fija}
+\label{tab:perfil}
+\small
+\setstretch{1.1}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xcccc@{}}
+\toprule
+Volatilidad fijada & $\sigma$ mensual & $s$ & Parte del umbral, en \% & \en{Log-loss} de prueba \\
+\midrule
+0.25 veces la medida & 0.009 & 0.279 & 99.6 & 0.058025 \\
+0.5 veces la medida & 0.019 & 0.278 & 98.2 & 0.058027 \\
+La medida & 0.037 & 0.275 & 93.1 & 0.058030 \\
+2 veces la medida & 0.075 & 0.259 & 75.0 & 0.058049 \\
+3 veces la medida & 0.112 & 0.222 & 49.4 & 0.058101 \\
+5 veces la medida & 0.187 & 0.000 & 0.0 & 0.058715 \\
+\bottomrule
+\end{tabularx}
+\nota{En cada fila se fija $\sigma$ y se recalibran $B_0$ y $s$. Elaboración propia.}
+\end{table}
+
+\begin{table}[htbp]
+\caption{Error de calibración por subyacente (pp por decil)}
+\label{tab:subyacentes}
+\small
+\setstretch{1.1}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xccccc@{}}
+\toprule
+Subyacente & AUC & Logit & Probit & Barrera borrosa & \en{Splines} \\
+\midrule
+\Pdos{} & 0.921 & 0.63 & 0.23 & 0.31 & 0.11 \\
+D\_48 & 0.884 & 0.27 & 0.38 & 0.38 & 0.34 \\
+D\_61 & 0.860 & 0.42 & 0.52 & 0.50 & 0.43 \\
+B\_9 & 0.832 & 1.13 & 1.21 & 0.89 & 0.51 \\
+\midrule
+\Pdos{}, diez particiones (media) & 0.921 & 0.67 & 0.26 & 0.27 & 0.09 \\
+\bottomrule
+\end{tabularx}
+\nota{Para cada subyacente se reestima la volatilidad con su propio variograma. El AUC es el mismo para todos los modelos sobre el nivel. Elaboración propia.}
+\end{table}
+
+\section{Protocolo de la aplicación}
+
+El protocolo (\texttt{PROTOCOLO\_08.md}) se registró en el repositorio antes
+de correr el análisis y fija los datos, los umbrales, los modelos (el
+principal y cuatro alternativos: volatilidad del variograma, volatilidad por
+tramo de nivel, matriz de transición y cohorte empírica), las métricas y los
+criterios de la Tabla~2. Hubo dos desvíos, ambos documentados. Antes de usar
+los datos reales, un test con trayectorias simuladas mostró que la
+corrección de \citet{broadie1997continuity} subestima mucho los cruces con
+pocas fechas de monitoreo (0.98\,\% contra 2.27\,\% exacto a un mes); el
+modelo principal se mantuvo y se agregó una variante secundaria con la
+probabilidad exacta para monitoreo mensual, que tampoco cumple los
+criterios (razones de 1.082 y 1.094). Durante la ejecución se reemplazó una
+operación de búsqueda ineficiente, sin efecto sobre los resultados.
+
+\end{document}
