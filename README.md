@@ -103,6 +103,8 @@ analisis/              un script por pregunta, en el orden de la presentación
   08_alertas.py        la barrera como alerta temprana (protocolo pre-registrado)
 tests/                 las fórmulas contra valores conocidos y contra simulación Monte Carlo
 presentacion/index.html  presentación de 10 minutos con simulaciones animadas (abrir en el navegador)
+paper/                 Paper_Albamonte_Grimoldi_Barrier_Option.pdf (y su .tex): el informe para entregar
+guia/                  guia_estudio.pdf: guía de estudio del TP, de lo básico a lo avanzado
 notebooks/presentacion.ipynb  muestra figuras y tablas finales (no recalcula)
 resultados/            figuras/, tablas/, resumenes/ y resumen.md (generados por los scripts)
 datos/                 los datos de AMEX (NO se suben: reglas de la competencia)

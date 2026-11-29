@@ -19,6 +19,7 @@
 \usepackage[labelfont=bf,textfont=it,labelsep=newline,justification=raggedright,singlelinecheck=false,skip=4pt]{caption}
 \usepackage{titlesec}
 \usepackage{tocloft}
+\usepackage{placeins}
 \usepackage[round,authoryear]{natbib}
 \usepackage[hidelinks]{hyperref}
 
@@ -103,13 +104,14 @@ ocurra antes, cuando el valor de los activos toca una barrera: la
 probabilidad de \en{default} (PD) pasa a ser el precio, sin descuento, de una
 opción digital \en{down-and-in}. En crédito corporativo estos modelos son
 habituales; en crédito de consumo los antecedentes son escasos.
-\citet{andrade2007structural} proponen un modelo estructural para préstamos
+De Andrade y Thomas \citeyearpar{andrade2007structural} proponen un modelo estructural para préstamos
 a personas que usa un \en{score} de buró como medida de solvencia, pero no
 lo contrastan con modelos estadísticos que usen la misma información.
 
 Este trabajo pregunta si la lógica de opciones aporta algo para predecir el
 \en{default} de personas. Usamos los resúmenes mensuales de 458\,913
-clientes de tarjeta de crédito publicados por \citet{amex2022}, tomamos como
+clientes de tarjeta de crédito publicados por American Express (AMEX, 2022),
+tomamos como
 subyacente una variable continua que se mueve todos los meses, medimos su
 volatilidad sin usar los \en{defaults} y calibramos una barrera. Obtenemos
 tres resultados. Primero, la barrera de libro solo ajusta si su volatilidad
@@ -156,7 +158,9 @@ concentran el riesgo (anexo~A).
 El modelo necesita una variable continua, observada con frecuencia, que se
 mueva y que se relacione en forma monótona con el \en{default}. Usamos
 \Pdos, del grupo de pagos: tiene resolución 0.01, falta en el 0.83\,\% de
-las filas, cambia todos los meses y ordena el riesgo por sí sola (AUC 0.917).
+las filas, cambia todos los meses y ordena el riesgo por sí sola: su área bajo la curva ROC (AUC), la
+probabilidad de asignarle más riesgo a un cliente que cae que a uno que no
+cae, es 0.917.
 El \en{default} real cae de 24.0\,\% en el decil más bajo de \Pdos{} a
 0.015\,\% en el más alto. No sabemos qué mide la variable; es plausible que
 sea un \en{score} interno de AMEX. El problema es análogo al de
@@ -174,12 +178,13 @@ ya una PD, y la barrera no agregaría nada.
 
 Sea $S_0$ el último valor de \Pdos{} de un cliente, $B$ la barrera y
 $d=S_0-B$. Si \Pdos{} sigue un movimiento browniano con deriva $\mu$ y
-volatilidad $\sigma$, la probabilidad de tocar $B$ antes de $T$ es
+volatilidad $\sigma$, la probabilidad de tocar $B$ antes de $T$ es la
+de la ecuación~(\ref{eq:barrera}),
 \begin{equation}\label{eq:barrera}
 P=\Phi\!\left(\frac{-d-\mu T}{\sigma\sqrt{T}}\right)
  +e^{-2\mu d/\sigma^{2}}\,\Phi\!\left(\frac{-d+\mu T}{\sigma\sqrt{T}}\right),
 \end{equation}
-que sin deriva se reduce a $P=2\,\Phi\!\left(-d/(\sigma\sqrt{T})\right)$. El
+que sin deriva ($\mu=0$) se reduce a $P=2\,\Phi\!\left(-d/(\sigma\sqrt{T})\right)$. El
 factor 2 proviene del principio de reflexión: por cada trayectoria que toca
 $B$ y termina por encima hay una simétrica que termina por debajo. El
 horizonte es $T=4$ meses, el de la etiqueta.
@@ -191,7 +196,7 @@ de varianza $\eta^{2}$, la varianza del cambio a $h$ meses es lineal en $h$:
 \begin{equation}\label{eq:variograma}
 \gamma(h)=\operatorname{Var}\left[X_{t+h}-X_{t}\right]=\sigma^{2}h+2\eta^{2}.
 \end{equation}
-Estimamos $\gamma(h)$ para $h=1,\dots,12$ con los 266\,672 clientes de
+Estimamos $\gamma(h)$ en (\ref{eq:variograma}) para $h=1,\dots,12$ con los 266\,672 clientes de
 entrenamiento que tienen los 13 resúmenes. La recta ajustada con
 $h=2,\dots,12$ tiene $R^{2}=0.999$ y pendiente $\sigma^{2}$, con
 $\sigma=0.0374$ por mes (Figura~A1). La volatilidad queda medida sin usar los
@@ -287,7 +292,9 @@ al logit (0.31 contra 0.63 puntos porcentuales por decil) y empata con el
 probit: 0.31 contra 0.23 en la partición base y 0.27 contra 0.26 en diez
 particiones, con la barrera mejor en cuatro de ellas. Sus predicciones
 tienen una correlación de 0.99999 con las del probit, consistente con
-$\rho=0.965$ en (\ref{eq:borrosa}). El resultado es robusto (anexo~C): los
+$\rho=0.965$ en (\ref{eq:borrosa}). Agregar la tendencia de cada
+cliente no mejora el ajuste (Tabla~1): extrapolar en línea recta una
+pendiente estimada con pocos meses agrega ruido. El resultado es robusto (anexo~C): los
 parámetros varían poco entre particiones ($B_0$ entre $-0.112$ y $-0.093$;
 $s$ entre 0.273 y 0.283); con otras tres variables como subyacente la
 barrera calibra igual o mejor que el probit; en la cola sigue al probit
@@ -355,9 +362,10 @@ C2. Extrapolación a 4--6 meses con 4 resúmenes & 49.03 & 45.30 & 1.082 & $<1$ 
 Exploratorio: $\sigma$ del variograma, C1 / C2 & 35.12 / 46.12 & 35.00 / 45.30 & 1.003 / 1.018 & -- \\
 \bottomrule
 \end{tabularx}
-\nota{Brier score ponderado de la probabilidad de cruzar el umbral, promedio de tres umbrales y de los horizontes indicados. Veredicto registrado: si no se cumple ningún criterio, la matriz de transición es mejor para este uso. Elaboración propia.}
+\nota{\en{Brier score} ponderado de la probabilidad de cruzar el umbral, promedio de tres umbrales y de los horizontes indicados. Veredicto registrado: si no se cumple ningún criterio, la matriz de transición es mejor para este uso. Elaboración propia.}
 \end{table}
 
+\FloatBarrier
 % ============================================================
 \section{Conclusiones}
 % ============================================================
