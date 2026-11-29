@@ -148,8 +148,15 @@ for s in analisis/0[1-8]_*.py; do python3 "$s"; done
 - **Validación:** split por cliente 70/30; los parámetros se calibran solo con train.
 - **Volatilidad:** la del variograma de `P_2` en train (no se ajusta a los defaults).
 
+## Uso de herramientas de IA
+
+Para el desarrollo del código, la revisión del análisis y la redacción se utilizó Claude (Anthropic) como
+asistente; por eso los commits del repositorio lo registran como coautor. Las decisiones de diseño, la
+interpretación de los resultados y la revisión final son de los autores.
+
 ## Referencias
 
+- Anthropic. (2026). *Claude* [Modelo de lenguaje de gran tamaño]. https://claude.ai
 - Bliss, C. I. (1934). The method of probits. *Science* 79(2037), 38–39.
 - Merton, R. C. (1974). On the pricing of corporate debt: the risk structure of interest rates. *Journal of Finance* 29(2), 449–470.
 - Black, F. y Cox, J. C. (1976). Valuing corporate securities: some effects of bond indenture provisions. *Journal of Finance* 31, 351–367.
