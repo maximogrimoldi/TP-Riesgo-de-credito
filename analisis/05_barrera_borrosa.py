@@ -45,7 +45,7 @@ tabla, pred = evaluacion.comparar([logit, probit, spline, clasica, borrosa, con_
 r.tabla(tabla, "comparacion", dec=3, titulo="Clientes de test (horizonte de la etiqueta: 4 meses)")
 r.dato("Parámetros de la barrera borrosa", borrosa.describir())
 r.dato("¿Por qué el AUC es idéntico al del logit y al del probit?",
-       "los tres son funciones crecientes del nivel S0: ordenan igual por construcción")
+       "los tres son funciones decrecientes del nivel S0 (más P_2, menos PD): ordenan igual por construcción")
 corr_probit = float(np.corrcoef(pred[borrosa.nombre], pred[probit.nombre])[0, 1])
 r.dato("Correlación entre las PD de la barrera borrosa y del probit (test)", corr_probit, 5)
 
