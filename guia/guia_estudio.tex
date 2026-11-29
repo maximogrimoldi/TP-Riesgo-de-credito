@@ -1,0 +1,692 @@
+% ============================================================
+% Guía de estudio del TP "El default como opción barrera"
+% Compilar con: tectonic -X compile guia_estudio.tex
+% ============================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{newtxmath}
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\usepackage[spanish,es-tabla,es-noshorthands,es-nodecimaldot]{babel}
+\unaccentedoperators
+\usepackage{setspace}
+\setstretch{1.18}
+\usepackage{graphicx}
+\usepackage{booktabs,array,tabularx}
+\usepackage[labelfont=bf,textfont=it,labelsep=period,justification=raggedright,singlelinecheck=false,skip=4pt]{caption}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+
+\definecolor{azul}{HTML}{0D5C8C}
+\definecolor{rojo}{HTML}{990F3D}
+\definecolor{ocre}{HTML}{B06D0F}
+\definecolor{gris}{HTML}{5F5F5F}
+
+\titleformat{\section}{\normalfont\Large\bfseries\color{azul}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{16pt}{8pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+\setlist{itemsep=2pt,topsep=4pt}
+
+\addto\captionsspanish{\renewcommand{\contentsname}{Contenido}}
+
+\newcommand{\Pdos}{$P_2$}
+\newcommand{\en}[1]{\textit{#1}}
+\graphicspath{{../resultados/figuras/}}
+
+% Cajas
+\newtcolorbox{idea}[1][Idea clave]{breakable,colback=azul!5,colframe=azul,fonttitle=\bfseries,title={#1},boxrule=0.6pt,arc=2pt}
+\newtcolorbox{ejemplo}[1][Ejemplo]{breakable,colback=gris!6,colframe=gris,fonttitle=\bfseries,title={#1},boxrule=0.6pt,arc=2pt}
+\newtcolorbox{ojo}[1][Ojo]{breakable,colback=rojo!5,colframe=rojo,fonttitle=\bfseries,title={#1},boxrule=0.6pt,arc=2pt}
+\newtcolorbox{chequeo}[1][Chequeá que entendiste]{breakable,colback=ocre!7,colframe=ocre,fonttitle=\bfseries,title={#1},boxrule=0.6pt,arc=2pt}
+
+\newcommand{\fig}[3]{%
+\begin{figure}[htbp]\centering\includegraphics[width=#2\textwidth]{#1}\caption{#3}\end{figure}}
+
+\begin{document}
+
+% ============================================================
+\begin{titlepage}
+\centering
+\vspace*{3cm}
+{\Huge\bfseries\color{azul} El \en{default} como opción barrera\par}
+\vspace{0.6cm}
+{\LARGE Guía de estudio\par}
+\vspace{1.2cm}
+{\large De lo más básico a lo más avanzado: qué hicimos, por qué, qué dio\\ y cómo interpretarlo\par}
+\vfill
+{\large TP de Riesgo de Crédito · Universidad de San Andrés\par}
+\vspace{0.3cm}
+{\normalsize Todos los números salen de \texttt{resultados/tablas} del repositorio.\par}
+\vspace{1cm}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+% ============================================================
+\section*{Cómo usar esta guía}
+\addcontentsline{toc}{section}{Cómo usar esta guía}
+
+La guía sigue el orden en que conviene entender el trabajo: primero el problema
+y las herramientas, después la idea de Merton, la matemática de la barrera, los
+datos, el modelo y, al final, qué significan los resultados y qué no. Cada
+sección construye sobre la anterior. Hay cuatro tipos de cajas:
+
+\begin{idea}[Caja azul: idea clave]
+Lo que tenés que poder explicar con tus palabras.
+\end{idea}
+\begin{ejemplo}[Caja gris: ejemplo con números]
+Una cuenta concreta para fijar la idea.
+\end{ejemplo}
+\begin{ojo}[Caja roja: ojo]
+Errores comunes, limitaciones y cosas que un profesor puede preguntar.
+\end{ojo}
+\begin{chequeo}[Caja ocre: chequeá que entendiste]
+Preguntas cortas. Las respuestas están en la sección~16.
+\end{chequeo}
+
+\noindent\textbf{El TP en cinco frases} (para tener el mapa desde el principio):
+\begin{enumerate}
+\item \textbf{Pregunta:} ¿la lógica de opciones de Merton sirve para predecir el \en{default} de personas?
+\item \textbf{La barrera de libro falla:} para explicar los \en{defaults} necesita casi 5 veces la volatilidad real.
+\item \textbf{Con un borde incierto (barrera borrosa) funciona}, y predice igual que un probit, de forma robusta.
+\item \textbf{Lo que aporta es interpretación:} a corto plazo, el riesgo es \emph{dónde está} cada cliente, no cuánto se mueve.
+\item \textbf{Como alerta temprana} pierde contra la matriz de transición, según un test con reglas fijadas antes de mirar.
+\end{enumerate}
+
+% ============================================================
+\section{El problema: qué queremos predecir y con qué datos}
+
+\subsection{Qué quiere saber un banco}
+Para cada cliente con una tarjeta, el banco quiere saber qué probabilidad hay de
+que deje de pagar en los próximos meses. Esa probabilidad es la \textbf{PD}
+(\en{probability of default}). Con ella decide cuánto prestar, cuánta plata
+reservar por si no le pagan (provisiones) y a quién vigilar.
+
+\subsection{Los datos de AMEX}
+American Express publicó en Kaggle datos de 458\,913 clientes de tarjeta. Por cliente hay:
+\begin{itemize}
+\item \textbf{Una historia:} hasta 13 resúmenes mensuales (marzo 2017 a marzo 2018), cada uno con unas 190 variables anónimas. El 84\,\% de los clientes tiene los 13.
+\item \textbf{Una etiqueta al final:} 1 si dejó de pagar en los 120 días posteriores a su último resumen, 0 si no.
+\end{itemize}
+Las variables tienen un prefijo que indica el grupo: D (atraso), S (gasto), P (pago), B (saldo), R (riesgo).
+
+\subsection{La etiqueta no dice cuándo}
+\begin{center}
+\small
+\begin{tabular}{@{}l|l|l@{}}
+ & ventana de 120 días después de marzo 2018 & etiqueta \\
+\midrule
+Cliente A & dejó de pagar en abril & 1 \\
+Cliente B & dejó de pagar en julio & 1 \\
+Cliente C & pagó todo & 0 \\
+\end{tabular}
+\end{center}
+A y B tienen la misma etiqueta. No sabemos en qué mes cayó cada uno.
+
+\begin{ojo}[Ojo: esto limita el trabajo]
+El modelo de barrera predice no solo \emph{si} un cliente cae sino \emph{cuándo}: una curva de PD que crece con el plazo. Con esta etiqueta solo se puede chequear el punto de 4 meses. Además, todos los clientes llegaron activos a marzo de 2018: si alguien cayó antes, no está en los datos (son ``sobrevivientes'').
+\end{ojo}
+
+\subsection{El archivo no es la población: la reponderación por 20}
+AMEX dejó en el archivo a \emph{todos} los clientes que cayeron, pero solo a 1 de cada 20 de los que no cayeron. En el archivo parece que cae el 25.9\,\%; en la realidad cae el 1.7\,\%. Para volver a la escala real, cada cliente que no cayó cuenta como 20.
+
+\begin{ejemplo}[Ejemplo: tasa real de un grupo]
+En un grupo del archivo hay 50 que cayeron y 50 que no.
+\[
+\text{tasa real}=\frac{50}{50+50\times20}=\frac{50}{1050}\approx 4.8\text{\,\%},
+\]
+no 50\,\%. Arriba van solo los que cayeron; abajo, todos con su peso real. Todas las tasas y métricas del TP están reponderadas así.
+\end{ejemplo}
+
+\subsection{Entrenamiento y prueba}
+Los clientes se reparten al azar: 70\,\% para \textbf{entrenar} (calibrar el modelo) y 30\,\% para \textbf{probar} (medir qué tan bien predice en gente que nunca vio). El reparto es por cliente: nadie aparece en los dos grupos.
+
+\begin{chequeo}
+\textbf{1.1.} Si en un grupo del archivo hay 10 que cayeron y 90 que no, ¿cuál es la tasa real?\\
+\textbf{1.2.} ¿Por qué no podemos chequear si el modelo acierta la PD a 2 meses?
+\end{chequeo}
+
+% ============================================================
+\section{Herramientas mínimas}
+
+\subsection{La normal y \texorpdfstring{$\Phi$}{Phi}}
+$\Phi(x)$ es la probabilidad de que una normal estándar sea menor que $x$. Tres valores para tener a mano: $\Phi(-1)\approx 15.9\text{\,\%}$, $\Phi(-2)\approx 2.3\text{\,\%}$, $\Phi(-3)\approx 0.13\text{\,\%}$. Cuanto más negativo el número, más chica la probabilidad, y cae muy rápido.
+
+\subsection{Dos cosas distintas: ordenar y acertar}
+\begin{itemize}
+\item \textbf{AUC (¿ordena bien?):} si tomo al azar un cliente que cayó y uno que no, ¿con qué probabilidad el modelo le da más PD al que cayó? 0.5 es azar; 1 es perfecto.
+\item \textbf{Calibración (¿las probabilidades son correctas?):} si el modelo dice 10\,\% para un grupo, ¿cae el 10\,\%? La medimos como el \emph{error de calibración}: ordenamos a los clientes por PD predicha, los partimos en 10 grupos (deciles) y promediamos la diferencia entre predicho y observado, en puntos porcentuales (pp).
+\end{itemize}
+
+\begin{ejemplo}[Ejemplo: mismo AUC, distinta calibración]
+Un modelo que dice ``15\,\%'' a todos y otro que dice ``1\,\%'' a todos tienen el mismo AUC: 0.5, porque no ordenan. Pero si la tasa real es 1.7\,\%, el segundo está mucho mejor calibrado.
+\end{ejemplo}
+
+\subsection{Logit, probit y máxima verosimilitud}
+\textbf{Logit} y \textbf{probit} son los modelos estadísticos estándar para predecir sí/no. Los dos dicen: PD $=$ una curva en forma de S aplicada a $a+b\cdot\text{variable}$. El logit usa la curva logística; el probit, la normal $\Phi$.
+
+\textbf{Máxima verosimilitud} es cómo se eligen los parámetros: se prueban valores y se elige el que hace que las PD del modelo ``expliquen mejor'' lo que pasó. A los que cayeron, el modelo les tenía que dar PD alta; a los que no, baja. El \en{log-loss} mide qué tan bien encajan (más bajo es mejor).
+
+% ============================================================
+\section{La idea de Merton: el \en{default} como una opción}
+
+\subsection{Empresas}
+Una empresa tiene activos que valen $V$ y una deuda $D$ que vence en $T$. El día del vencimiento:
+\begin{itemize}
+\item si $V>D$, paga y a los accionistas les queda $V-D$;
+\item si $V<D$, no le alcanza: \textbf{\en{default}}. Los acreedores se quedan con los activos.
+\end{itemize}
+Los accionistas cobran $\max(V-D,0)$: una \textbf{opción de compra} sobre los activos con precio de ejercicio $D$ (Merton, 1974). El \en{default} es el caso en que la opción vence sin valor.
+
+\subsection{Los tres ingredientes}
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Ingrediente & Qué es & Efecto sobre la PD\\
+\midrule
+Distancia & qué tan lejos están los activos de la deuda & más lejos $\Rightarrow$ menos PD\\
+Volatilidad & cuánto se mueven los activos & más movimiento $\Rightarrow$ más PD\\
+Tiempo & cuánto falta para el vencimiento & más tiempo $\Rightarrow$ más PD\\
+\bottomrule
+\end{tabular}
+\end{center}
+Se combinan en la \textbf{distancia a \en{default}}: cuántas ``unidades de movimiento'' separan a la empresa del borde.
+
+\begin{ejemplo}[Ejemplo: Merton con números]
+Activos 100, deuda 70, los activos se mueven 15 por año. Faltan 30, o sea $30/15=2$ desvíos. Caer más de 2 desvíos en un año: $\Phi(-2)\approx2.3\text{\,\%}$. Si se movieran 30 por año, quedaría a 1 desvío: $\Phi(-1)\approx 16\text{\,\%}$.
+\end{ejemplo}
+
+\subsection{Black y Cox: el \en{default} puede pasar antes}
+En Merton la empresa solo cae el día del vencimiento. Black y Cox (1976) permiten que caiga \emph{en cualquier momento} en que los activos toquen un nivel mínimo, una \textbf{barrera}. La PD pasa a ser el precio, sin descuento, de una \textbf{opción barrera} digital \en{down-and-in}: paga 1 si el precio toca la barrera.
+
+\subsection{La traducción a una tarjeta de crédito}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Merton (empresa) & Nuestro TP (cliente)\\
+\midrule
+valor de los activos $V$ & \Pdos, su señal de salud crediticia\\
+deuda $D$ & la barrera $B$\\
+volatilidad de los activos & cuánto se mueve \Pdos{} por mes (0.037)\\
+vencimiento $T$ & los 4 meses de la etiqueta\\
+\en{default}: $V$ termina debajo de $D$ & \en{default}: \Pdos{} toca $B$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{chequeo}
+\textbf{3.1.} Dos clientes con el mismo \Pdos; uno se mueve mucho mes a mes y otro es estable. Según Merton, ¿cuál tiene más PD?
+\end{chequeo}
+
+% ============================================================
+\section{El paseo al azar y la barrera}
+
+\subsection{El browniano}
+Cada mes \Pdos{} da un paso al azar, de tamaño típico $\sigma$, sin memoria de los pasos anteriores. Si simulás muchos clientes que arrancan igual, los caminos se abren como un abanico.
+
+\begin{idea}[Idea clave: el movimiento crece con la raíz del tiempo]
+Después de $T$ meses el desvío típico es $\sigma\sqrt{T}$, no $\sigma T$: los pasos se cancelan en parte. Con $\sigma=0.037$: en 1 mes 0.037; en 4 meses 0.074; en 9 meses 0.111.
+\end{idea}
+
+\subsection{La fórmula de la barrera}
+Cliente en $S_0$, barrera en $B$, distancia $d=S_0-B$. Sin tendencia, la probabilidad de \emph{tocar} la barrera en algún momento de los próximos $T$ meses es
+\[
+\boxed{\;PD = 2\,\Phi\!\left(\frac{-d}{\sigma\sqrt{T}}\right)\;}
+\]
+$d/(\sigma\sqrt T)$ es la distancia a \en{default}: la distancia medida en desvíos.
+
+\begin{ejemplo}[Ejemplo: un cliente de \Pdos]
+$S_0=0.45$, $B=0.30$, 4 meses. $d=0.15$ y $\sigma\sqrt T=0.074$, así que está a unos 2 desvíos: $PD=2\Phi(-2)\approx 4.6\text{\,\%}$.\\
+\textbf{Mismo cliente a 16 meses:} $\sigma\sqrt{16}=0.148$, la distancia baja a 1 desvío y $PD=2\Phi(-1)\approx 32\text{\,\%}$. El tiempo se multiplicó por 4, la PD por 7: $\Phi$ no es lineal.
+\end{ejemplo}
+
+\subsection{De dónde sale el 2: el principio de reflexión}
+Hay dos maneras de haber tocado la barrera al llegar a $T$: (1) tocarla y terminar abajo, que obliga a haberla cruzado; (2) tocarla y volver a subir. Tomá un camino del tipo (2) y reflejá en espejo todo lo que pasa después de tocar $B$: cada subida se vuelve una bajada del mismo tamaño. Ese espejo es igual de probable (el paseo es simétrico) y termina abajo. Entonces:
+\[
+P(\text{tocar}) = P(\text{terminar abajo}) + P(\text{tocar y volver}) = 2\,P(\text{terminar abajo}).
+\]
+$P(\text{terminar abajo})=\Phi(-d/\sigma\sqrt T)$ es la PD de Merton. La barrera, que mira todo el camino, da el doble.
+
+\begin{ojo}[Ojo: dos condiciones y un matiz]
+El 2 vale \textbf{sin tendencia} y \textbf{mirando el camino en forma continua}. Nosotros vemos \Pdos{} una vez por mes, así que entre meses se ``escapan'' cruces: la verdad queda entre 1 y 2 veces Merton. Y cuál conviene depende de qué es el \en{default}: si cae apenas toca el borde (nuestra etiqueta: ``dejó de pagar en algún momento de los 120 días''), corresponde la barrera.
+\end{ojo}
+
+\fig{05_idea.png}{0.82}{El modelo final, a escala real: tres clientes con su abanico de 4 meses (azul) y la franja donde suelen estar los bordes (rojo). Se ve el resultado central del TP: los abanicos son finos frente a la franja.}
+
+% ============================================================
+\section{El subyacente: \texorpdfstring{$P_2$}{P2}}
+
+\subsection{Qué le pedimos al subyacente}
+\begin{enumerate}
+\item \textbf{Continuo:} para dar pasos de cualquier tamaño. AMEX le sumó un ruido entre 0 y 0.01; sin él, \Pdos{} se mueve de a 0.01, chico frente al paso típico de 0.037. (Por esto descartamos los datos de Taiwán: solo tenían meses de atraso, que van por escalones.)
+\item \textbf{Observado seguido y que se mueva:} un dato por mes, falta en el 0.83\,\% de los casos, casi nadie lo tiene constante.
+\item \textbf{Relacionado con el \en{default} en una sola dirección} (Tabla~\ref{tab:deciles}): alto es sano.
+\item \textbf{Que no lo construyamos nosotros con los \en{defaults}.}
+\item \textbf{Que se mueva como un paseo al azar} (sección~7).
+\end{enumerate}
+
+\begin{table}[htbp]\centering\small
+\caption{\en{Default} real por decil del último \Pdos{} (1 = el más bajo)}\label{tab:deciles}
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+Decil & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10\\
+\midrule
+\en{Default}, en \% & 24.0 & 8.9 & 4.7 & 2.2 & 0.81 & 0.27 & 0.10 & 0.04 & 0.025 & 0.015\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Sola, \Pdos{} ordena el riesgo con AUC 0.917.
+
+\subsection{Qué es \Pdos{}}
+No lo sabemos: AMEX la anonimizó. Es la segunda variable del grupo de pagos. En Kaggle se sospecha que es un \en{score} de riesgo propio de AMEX, porque predice demasiado bien.
+
+\begin{idea}[Idea clave: por qué igual la podemos usar]
+\begin{itemize}
+\item \textbf{Merton tiene lo mismo.} El valor de los activos de una empresa tampoco se observa: se deduce del precio de las acciones, que ya incluye lo que el mercado piensa sobre la quiebra.
+\item \textbf{No la armamos nosotros.} Si construyéramos el subyacente combinando variables para predecir el \en{default}, ese índice ya sería una PD y la barrera quedaría de adorno. \Pdos{} la hizo AMEX, antes y con su propia información.
+\item \textbf{Consecuencia honesta:} el poder de predecir viene de \Pdos, no del modelo. Por eso nunca decimos que la barrera predice mejor: decimos que \emph{traduce} esa señal a una PD con lógica de opciones.
+\end{itemize}
+\end{idea}
+
+\begin{ojo}[Ojo: si no hubiera una variable continua]
+Se podría construir una, pero \emph{sin mirar la etiqueta}, con criterio económico (por ejemplo, qué parte de lo adeudado pagó), como Merton define el colchón de la empresa por teoría. Otras salidas: un \en{score} de buró (de Andrade y Thomas, 2007) o, con datos discretos, una matriz de transición.
+\end{ojo}
+
+\begin{ejemplo}[Al margen: CreditMetrics (JP Morgan, 1997)]
+Usa la misma idea de base: una variable normal no observada y umbrales; cada empresa cae si su variable queda debajo del umbral de \en{default}. Diferencias: mira solo el final del año (una opción \emph{digital}, sin camino) y sus umbrales se eligen para copiar una matriz de calificaciones histórica; sirve para medir cuántas empresas caen \emph{juntas}, no para la PD individual. Muestra que ``señal de riesgo $+$ normal $+$ umbral'' es práctica de la industria; lo que agregamos es el camino.
+\end{ejemplo}
+
+\fig{02_subyacente.png}{0.95}{Izquierda: el \en{default} real cae en forma monótona con \Pdos. Derecha: los que caen vienen más abajo, y bajando.}
+
+% ============================================================
+\section{Limpieza de datos}
+\begin{itemize}
+\item \textbf{Ruido de AMEX:} en variables que son enteras, el 100\,\% de los valores cae en $[k,k+0.01)$. Se quita con $\lfloor 100x\rfloor/100$. Los valores de \Pdos{} ``mayores que 1'' (2.6\,\% de las filas) eran el tope más ruido.
+\item \textbf{Negativos: se conservan.} Con \Pdos{} $<0$ cae más de la mitad: son señal, no errores.
+\item \textbf{Saltos bruscos: se conservan.} Son parte de lo que queremos modelar.
+\item \textbf{Faltantes:} no son al azar (si \Pdos{} falta algún mes, el \en{default} es 3.9\,\% contra 1.7\,\%). Se descartan las filas y se documenta el sesgo.
+\item \textbf{Nivel actual:} el último valor ordena mejor que los promedios recientes (AUC 0.917 contra 0.913).
+\end{itemize}
+
+% ============================================================
+\section{Cómo medimos el movimiento: el variograma}
+\addtocounter{section}{0}
+
+\subsection{Qué es un variograma}
+Responde: \emph{¿cuánto cambia una variable entre dos momentos, según cuánto tiempo los separa?} (Viene de la geología: cuán distintas son dos muestras de suelo a 1, 10 o 100 metros.)
+
+Para cada separación $h$ (1, 2, \dots, 12 meses) se calculan todos los cambios $P_2(t+h)-P_2(t)$ de todos los clientes y su varianza. El gráfico de esa varianza contra $h$ es el variograma.
+
+\begin{idea}[Idea clave: la forma te dice cómo se mueve la variable]
+\begin{itemize}
+\item \textbf{Paseo al azar:} crece en línea recta, sin techo: $\operatorname{Var}=\sigma^2 h$. La pendiente es $\sigma^2$.
+\item \textbf{Solo ruido:} plano desde el principio (cada mes es un sorteo nuevo alrededor del mismo valor).
+\item \textbf{Resorte (vuelta a la media):} sube y después se aplana en un techo.
+\end{itemize}
+\end{idea}
+
+\subsection{Por qué el resorte tiene techo y no va a cero}
+Con un resorte, los shocks siguen llegando, así que el cliente vive en una franja alrededor de su nivel (por ejemplo $0.50\pm0.05$). Dos fotos muy separadas son dos sorteos independientes de esa franja: su diferencia no es cero, pero tampoco puede crecer más. Fotos cercanas están ``atadas'' y difieren poco. En fórmula,
+\[
+\operatorname{Var}[\text{cambio en }h]=2\operatorname{Var}(\text{nivel})\,\bigl(1-\text{corr}(h)\bigr),
+\]
+que sube mientras la correlación baja y se aplana cuando llega a cero. En un paseo al azar no hay franja: los shocks se acumulan y no hay techo.
+
+\subsection{Lo que dio}
+\begin{center}\small
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+$h$ (meses) & 1 & 2 & 3 & 4 & 6 & 8 & 12\\
+\midrule
+Varianza del cambio & 0.0024 & 0.0042 & 0.0058 & 0.0074 & 0.0102 & 0.0129 & 0.0185\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item Recta casi perfecta: $R^2=0.999$ (con $h=2$ a 12). \Pdos{} se comporta como un paseo al azar, al menos hasta un año.
+\item Pendiente $\Rightarrow$ $\sigma=\sqrt{\text{pendiente}}=\mathbf{0.037}$ \textbf{por mes}, medida \emph{sin usar los \en{defaults}}.
+\item La recta corta el eje en 0.0017: es \textbf{ruido de medición}. Un error chico en cada medición suma lo mismo a cualquier cambio, sea de 1 o de 12 meses; por eso no se acumula y aparece como constante. Por la misma razón se deja afuera $h=1$ al ajustar.
+\end{itemize}
+
+\fig{03_movimiento.png}{0.95}{Izquierda: el variograma de \Pdos{} es una recta. Derecha: los cambios tienen colas más pesadas que una normal.}
+
+\subsection{Dónde no es un browniano perfecto}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Limitación & Lo que medimos\\
+\midrule
+La volatilidad depende del nivel & 0.060 por mes cerca de 0.2 (zona del borde), 0.023 en el tope: cerca del borde, 1.5 veces el promedio\\
+Saltos & cambios de más de 3 desvíos el 2.2\,\% de las veces (una normal: 0.27\,\%); curtosis 16\\
+El camino puede importar & en el peor decil, los que vienen bajando caen 1.8 veces más que los que subieron (sugiere memoria, aunque puede ser efecto del ruido)\\
+Tope en 1 & un browniano no tiene límites\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Ninguna cambia el ajuste del modelo a 4 meses (sección~12).
+
+\fig{03_nivel.png}{0.72}{La volatilidad de \Pdos{} según el nivel del que parte: más alta cerca del borde.}
+
+\begin{chequeo}
+\textbf{7.1.} Si \Pdos{} fuera un resorte fuerte, ¿qué forma tendría el variograma?\\
+\textbf{7.2.} ¿Por qué la recta no pasa por cero?
+\end{chequeo}
+
+% ============================================================
+\section{La barrera de libro, y por qué falla}
+
+\subsection{El modelo}
+Para cada cliente: $S_0$ = su último \Pdos; $\sigma$ = cuánto se mueve; $T=4$ meses; $B$ = la barrera, que se \textbf{calibra} por máxima verosimilitud con los clientes de entrenamiento.
+
+\subsection{Intento 1: la volatilidad propia de cada cliente}
+Ordena peor (AUC 0.840 contra 0.921 del logit) y predice el doble de \en{defaults} (3.40\,\% contra 1.67\,\%). Con 13 datos, la volatilidad de cada cliente se estima con mucho error, y la fórmula \emph{divide} la distancia por ella: un $\sigma$ estimado chico por casualidad hace ver al cliente ``lejísimos'' del borde.
+
+\subsection{Intento 2: una volatilidad común, calibrada}
+Ahora funciona (AUC 0.919, calibración 0.38 pp)\dots{} pero la calibración elige $\sigma=0.182$ por mes: \textbf{4.9 veces la real}.
+
+\begin{idea}[Idea clave: por qué con la volatilidad real no cierra]
+El \en{default} cae \emph{gradualmente} a lo largo de todo el rango de \Pdos{} (51\,\% cerca de 0, 6\,\% entre 0.3 y 0.5, 0.1\,\% arriba de 0.7). Pero en 4 meses un cliente se mueve unos 0.074. Con una barrera fija y ese movimiento, el modelo solo puede hacer un \textbf{escalón}: PD alta para los que están a menos de 0.15 del borde, casi cero para el resto. Para ``estirar'' el escalón, la única palanca es $\sigma$, y la infla.
+\end{idea}
+
+\begin{ojo}[Ojo: ¿entonces inventamos volatilidad?]
+En la barrera de libro, sí: por eso \textbf{la descartamos}. Es el resultado de esta sección, no algo del modelo final. En finanzas existe la ``volatilidad implícita'' (la que hace cerrar un precio) y se acepta; acá no, porque \emph{podemos medir} cuánto se mueve \Pdos. Si el modelo necesita casi 5 veces más, le falta algo. La prueba: calibrado a 4 meses y usado a 10, predice 8.7\,\% contra 1.5\,\% observado. La volatilidad inflada se multiplica por $\sqrt T$ y el modelo se desborda.
+\end{ojo}
+
+\fig{04_barrera_clasica.png}{0.55}{Calibración de la barrera clásica contra el logit: con la volatilidad individual exagera el riesgo.}
+
+\begin{chequeo}
+\textbf{8.1.} Inflar $\sigma$ es una forma de ``estirar el escalón''. ¿Qué otra se te ocurre, pensando en lo que no sabemos de cada cliente?
+\end{chequeo}
+
+% ============================================================
+\section{La barrera borrosa (nuestro modelo)}
+
+\subsection{La intuición: cada cliente tiene su propio borde}
+\begin{ejemplo}[Ejemplo: Ana y Bruno]
+Ana y Bruno tienen hoy el mismo \Pdos, 0.45. Ana tiene ahorros y trabajo estable: para dejar de pagar, su \Pdos{} tendría que caer muchísimo; su borde está \emph{muy abajo}. Bruno vive con lo justo: con que su \Pdos{} baje un poco, ya no paga; su borde está \emph{cerca}. \Pdos{} no ve esa diferencia.
+\end{ejemplo}
+Si cada cliente tiene su borde en un lugar distinto, en cualquier nivel de \Pdos{} hay algunos con el borde cerca. Eso estira el escalón \emph{sin inventar volatilidad}.
+
+\subsection{El modelo}
+El borde de cada cliente es desconocido: $B\sim\mathcal{N}(B_0,\,s^2)$.
+\begin{itemize}
+\item $B_0$: dónde está el borde en promedio. $s$: cuán borroso es (cuánto varía entre clientes).
+\item La PD es el promedio de la fórmula de la barrera sobre todos los bordes posibles, pesados por su probabilidad. Si al cliente le toca un borde \emph{por encima} de su nivel, ya cayó.
+\item $\sigma=0.037$ queda \textbf{fija}: es la medida con el variograma. Solo se calibran $B_0$ y $s$.
+\end{itemize}
+Tiene fórmula exacta (la derivación está en el anexo~B del paper):
+\[
+PD=1+\Phi(b)-2\,\Phi_2(\rho b,\,b;\,\rho),\qquad b=\frac{S_0-B_0}{s},\qquad \rho=\frac{s}{\sqrt{s^2+\sigma^2T}}.
+\]
+$\Phi_2$ es la normal bivariada. Lo importante es $\rho$: compara la incertidumbre del borde ($s$) con el movimiento ($\sigma\sqrt T$).
+
+\subsection{Lo que dio}
+$B_0=-0.095$ y $s=0.275$, mientras que en 4 meses el cliente se mueve $0.074$ ($\rho=0.965$).
+\begin{center}\small
+\begin{tabular}{@{}cc@{}}
+\toprule
+\Pdos{} hoy & PD a 4 meses\\
+\midrule
+0.80 & 0.1\,\%\\ 0.45 & 4.1\,\%\\ 0.15 & 25.2\,\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{idea}[Idea clave: lo que dice el modelo]
+Lo que no sabemos del borde (0.275) es casi 4 veces lo que el cliente se mueve en 4 meses (0.074). A corto plazo, \textbf{el riesgo es dónde está cada cliente respecto de un borde que no vemos, no cuánto se mueve.} (A plazos largos cambiaría: a 24 meses el movimiento sería $0.037\sqrt{24}\approx0.18$, comparable con 0.275.)
+\end{idea}
+
+\begin{ojo}[Ojo: nunca vemos la barrera]
+Ni el borde de cada cliente ni el momento en que lo toca se observan. Solo vemos \Pdos{} y si cayó. El modelo es una historia: ``cayó'' se interpreta como ``tocó su borde en algún momento de los 4 meses''. Los parámetros se calibran mirando a todos juntos: si la franja de bordes estuviera más arriba, caerían más clientes de nivel medio de los que vemos caer. Es igual que en el probit original de Bliss (1934): nadie ve el umbral de tolerancia de cada insecto, solo si murió con cierta dosis. En la presentación sí se ven los bordes, pero porque es una simulación.
+\end{ojo}
+
+\begin{chequeo}
+\textbf{9.1.} Si el borde fuera nada borroso ($s=0$), ¿a qué modelo volvemos y qué problema reaparece?
+\end{chequeo}
+
+% ============================================================
+\section{¿Predice bien? Comparación con logit y probit}
+
+\subsection{Contra qué comparar}
+Con modelos que reciben \textbf{la misma información} (solo \Pdos{} de hoy) y \textbf{la misma cantidad de parámetros} (dos): logit y probit. Más un logit flexible (\en{splines}) como techo.
+
+\begin{table}[htbp]\centering\small
+\caption{Clientes de prueba, horizonte de 4 meses}\label{tab:res}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Modelo & AUC & PD media, en \% & Error de calibración (pp)\\
+\midrule
+Logit & 0.921 & 1.67 & 0.63\\
+Probit & 0.921 & 1.67 & 0.23\\
+Logit flexible (\en{splines}) & 0.921 & 1.68 & 0.11\\
+Barrera clásica, $\sigma$ de cada cliente & 0.840 & 3.40 & 4.93\\
+Barrera clásica, $\sigma$ común & 0.919 & 1.67 & 0.38\\
+\textbf{Barrera borrosa} & \textbf{0.921} & \textbf{1.69} & \textbf{0.31}\\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}\raggedright\footnotesize Observado: 1.67\,\%. En 10 particiones distintas: borrosa 0.27, probit 0.26, logit 0.67.
+\end{table}
+
+\begin{idea}[Cómo leer la tabla]
+\begin{itemize}
+\item \textbf{El AUC da igual en todos} los que usan el nivel: todos dicen ``menos \Pdos, más PD'', ordenan igual. No es un resultado; es por construcción.
+\item \textbf{La borrosa calibra mejor que el logit} (0.31 contra 0.63) e \textbf{igual que el probit} (en 10 particiones, 0.27 contra 0.26; gana 4 de 10).
+\item \textbf{Sus PD y las del probit tienen correlación 0.99999}: son prácticamente el mismo modelo.
+\end{itemize}
+\end{idea}
+
+\subsection{Por qué da un probit}
+Como el movimiento (0.074) es chico frente a la incertidumbre del borde (0.275), $\rho$ está cerca de 1. Con $\rho=1$ la fórmula se reduce exactamente a $PD=\Phi\bigl((B_0-S_0)/s\bigr)$: ``¿quedó el borde de este cliente por encima o por debajo de su \Pdos?''. Eso es un probit en \Pdos.
+
+\begin{ojo}[Ojo: ¿es un probit disfrazado? ¿Es trucho?]
+Es trucho \emph{solo si se vende como algo que no es}. Lo que no es trucho:
+\begin{itemize}
+\item No lo armamos para que diera un probit: \textbf{se reduce} a un probit porque los datos dicen que el movimiento es chico. Si \Pdos{} se moviera más o el plazo fuera más largo, se separarían. Que coincidan es un resultado.
+\item Le pasa lo mismo a Merton con empresas: Bharath y Shumway (2008) encontraron que la distancia a \en{default} sirve por su forma, pero no agrega información propia.
+\item El probit nació como modelo de umbral (Bliss, 1934): es pariente directo.
+\end{itemize}
+\textbf{Qué agrega la barrera:} parámetros con significado en unidades de \Pdos{} (borde en $-0.10$, incertidumbre 0.27, movimiento 0.037 medido aparte), una respuesta para cualquier plazo (no validada acá) y la explicación de por qué falla el modelo de libro.\\
+\textbf{Sería trucho:} decir que predice mejor, esconder el probit o presentar el ``93\,\%'' como medido.
+\end{ojo}
+
+\begin{table}[htbp]\centering\small
+\caption{En la cola: PD media predicha y \en{default} observado, en \%}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Nivel de \Pdos & Observado & Borrosa & Probit & Logit\\
+\midrule
+menor a $-0.1$ & 60.0 & 68.5 & 67.1 & 78.9\\
+0 a 0.1 & 38.1 & 37.5 & 36.5 & 41.7\\
+0.3 a 0.5 & 6.0 & 5.8 & 5.7 & 4.9\\
+mayor a 0.7 & 0.08 & 0.11 & 0.11 & 0.20\\
+\bottomrule
+\end{tabular}
+\end{table}
+La borrosa sigue al probit en todo el rango; el logit es el que más se aleja en los extremos.
+
+\fig{05_barrera_borrosa.png}{0.92}{Izquierda: calibración de la borrosa y el logit por decil. Derecha: movimiento contra incertidumbre del borde (con la volatilidad fijada en la real).}
+
+% ============================================================
+\section{¿Es robusto?}
+\begin{itemize}
+\item \textbf{10 particiones distintas de los datos:} los parámetros casi no cambian ($B_0$ entre $-0.112$ y $-0.093$; $s$ entre 0.273 y 0.283), y la borrosa calibra mejor que el logit en las 10.
+\item \textbf{Otras tres variables como subyacente} (D\_48, D\_61, B\_9): calibra igual o mejor que el probit.
+\item \textbf{Clientes con poca historia} (1 a 5 resúmenes, que no se usaron para calibrar): predice 2.67\,\% contra 2.79\,\% observado. Solo necesita el nivel actual, así que cubre al 99.5\,\% de los clientes.
+\end{itemize}
+
+\fig{07_robustez.png}{0.95}{Izquierda: error de calibración por subyacente. Derecha: estabilidad en 10 particiones.}
+
+% ============================================================
+\section{Qué dicen los datos y qué es supuesto}
+
+\subsection{El ``93\,\%'' es un supuesto}
+Con $\sigma$ fija en 0.037, la incertidumbre del borde explica el 93\,\% de la incertidumbre total. Pero si fijamos $\sigma$ en otros valores y recalibramos:
+\begin{center}\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+$\sigma$ fijada & Parte del borde & Error del ajuste (\en{log-loss})\\
+\midrule
+0.25 $\times$ la real & 100\,\% & 0.05803\\
+1 $\times$ la real & 93\,\% & 0.05803\\
+2 $\times$ la real & 75\,\% & 0.05805\\
+5 $\times$ la real & 0\,\% & 0.05872\\
+\bottomrule
+\end{tabular}
+\end{center}
+Entre 0.25 y 2 veces, el ajuste es el mismo: \textbf{los datos no distinguen el reparto}.
+
+\begin{ejemplo}[Analogía: la torta]
+Para explicar quién cae, el modelo necesita una cantidad total de incertidumbre (la torta). Tiene dos porciones: \emph{movimiento} y \emph{borde}. Los datos fijan el tamaño de la torta, no cómo se reparte. Nosotros medimos aparte la porción de movimiento (0.074) y el resto quedó para el borde. Si pusiéramos más movimiento, el borde quedaría más chico y el modelo ajustaría igual.
+\end{ejemplo}
+
+\begin{idea}[Qué contestar si te lo critican]
+\begin{enumerate}
+\item \textbf{Aceptar lo cierto:} ``el 93\,\% exacto depende de haber fijado $\sigma$; los datos solo fijan el total''.
+\item \textbf{Mostrar que no fue arbitrario:} ``$\sigma$ no la elegimos a ojo: la medimos con el variograma, sin usar los \en{defaults}''.
+\item \textbf{Quedarse con lo que sí se sostiene:} ``el movimiento real no alcanza y no hace falta. Si ponés todo en el movimiento, como la barrera de libro, necesitás 4.9 veces la volatilidad real y se desborda a 10 meses''.
+\end{enumerate}
+Frase corta: \emph{``No sabemos el reparto exacto, pero el movimiento real es una porción chica de la torta''.}
+\end{idea}
+
+\subsection{Gran parte de la PD no depende del plazo}
+Muchos clientes tienen, según el modelo, un borde por encima de su \Pdos{} de hoy: ya cayeron. Esa parte está desde el día cero: el \textbf{65\,\%} de la PD a 4 meses (48\,\% a 10 meses). A 4 meses el modelo es casi estático.
+
+\subsection{El plazo no se puede validar}
+Recortamos la historia (usar 9 meses en vez de 13 deja el \en{default} ``8 meses adelante''). Pero la etiqueta sigue siendo la misma ventana final, y todos los clientes son sobrevivientes. El modelo predice ``tocar el borde en cualquier momento antes de $T$''; lo observado es ``caer en una ventana al final, habiendo sobrevivido antes''. El test descarta a la barrera clásica (que se desborda), pero no prueba nada de la borrosa.
+
+\fig{06_horizontes.png}{0.92}{Calibrado una vez a 4 meses y usado a más plazo: la clásica se desborda; la borrosa no, pero en parte porque es casi estática.}
+
+\begin{center}\small
+\begin{tabular}{@{}lc@{}}
+\toprule
+Afirmación & Estado\\
+\midrule
+Predice igual que un probit, de forma robusta & respaldado\\
+La barrera de libro necesita inventar volatilidad & respaldado\\
+A corto plazo, el movimiento importa poco & respaldado\\
+``El 93\,\% del riesgo es el borde'' & supuesto (depende de $\sigma$)\\
+El modelo acierta cómo crece el riesgo con el plazo & no validable con estos datos\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ============================================================
+\section{¿Para qué podría servir en un banco? La alerta temprana}
+
+\subsection{La idea}
+El punto débil del modelo es que el borde no se conoce. Buscamos un uso donde \emph{sí} se conozca: los \textbf{umbrales de acción} que fija el banco sobre el \en{score} (reducir el límite, cobranza preventiva, o pasar al cliente a ``Stage~2'' bajo IFRS~9, que obliga a provisionar la pérdida de toda la vida del crédito). La pregunta del banco, ``¿qué chance hay de que cruce mi umbral en 1, 3 o 6 meses?'', es una opción barrera, y se puede testear con el panel sin usar la etiqueta.
+
+\textbf{Contra qué:} la \textbf{matriz de transición}, el estándar de la industria. Divide el \en{score} en tramos, cuenta con qué probabilidad se pasa de uno a otro en un mes y proyecta multiplicando la matriz. No supone nada sobre cómo se mueve: lo copia de los datos.
+
+\subsection{Pre-registro: por qué escribir las reglas antes}
+\begin{ejemplo}[Analogía: el tirador de Texas]
+Alguien tira contra una pared y \emph{después} dibuja el blanco alrededor de donde pegó. Siempre ``acierta'', pero no demostró nada. Si primero corrés todo y después elegís qué variante es la principal, qué umbrales mirar y qué cuenta como ``funciona'', siempre vas a encontrar algo que gane por casualidad (\en{data snooping}).
+\end{ejemplo}
+Por eso, \textbf{antes de correr el análisis}, escribimos qué modelo es el principal, con qué datos se estima y evalúa, y la regla exacta de éxito. Ese documento quedó fechado en el historial del código (GitHub guarda fecha y hora y no se puede cambiar sin dejar rastro), así cualquiera puede comprobar que las reglas existían antes que los resultados. Es una práctica estándar (ensayos clínicos, economía). Solo se hizo para este análisis; el resto del TP tiene otras protecciones (separación entrenamiento/prueba, volatilidad medida sin \en{defaults}, robustez).
+
+\subsection{El resultado}
+\begin{center}\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Criterio fijado antes & Barrera $\div$ matriz & Regla & ¿Cumple?\\
+\midrule
+Precisión a 1--6 meses & 1.07 & $\le 1.05$ & no\\
+Predecir 4--6 meses con solo 4 meses de datos & 1.08 & $<1$ & no\\
+\bottomrule
+\end{tabular}
+\end{center}
+(Error de la barrera dividido el de la matriz: más de 1 es peor.) \textbf{Veredicto: la matriz es mejor.} La barrera exagera los cruces: a 6 meses, 10.9\,\% contra 7.0\,\% observado (matriz: 7.8\,\%).
+
+\begin{ojo}[Ojo: la variante que ``casi gana'']
+La variante con la volatilidad del variograma (sin el ruido de medición) casi empata: 1.003 y 1.018, con un solo parámetro contra 100--150 de la matriz. Pero (1) estaba marcada como secundaria antes de correr, así que declararla ganadora después sería \en{data snooping}; y (2) calibra peor (2.6 contra 0.9 pp a 6 meses). Queda como hipótesis para un test nuevo con datos no vistos.
+\end{ojo}
+
+\fig{08_alertas.png}{0.95}{Izquierda: probabilidad de cruzar el umbral intermedio, predicha y observada. Derecha: error de cada variante de la barrera dividido el de la matriz.}
+
+\begin{chequeo}
+\textbf{13.1.} ¿Por qué fue importante escribir las reglas \emph{antes} de correr el análisis?
+\end{chequeo}
+
+% ============================================================
+\section{Conclusión}
+\begin{enumerate}
+\item La barrera de libro \textbf{falla}: necesita casi 5 veces la volatilidad real y se desborda al alargar el plazo.
+\item Con un borde incierto \textbf{predice igual que un probit}, de forma robusta.
+\item Aporta una \textbf{lectura}: a corto plazo el riesgo es dónde está cada cliente, no cuánto se mueve.
+\item Como \textbf{alerta temprana} pierde contra la matriz de transición, según un test fijado de antemano.
+\end{enumerate}
+\textbf{Limitaciones:} no sabemos qué es \Pdos; la etiqueta no tiene fecha y solo incluye sobrevivientes; el browniano es una aproximación; y el reparto movimiento/borde no está identificado a 4 meses. \textbf{Extensión:} datos con fecha de \en{default} y un \en{score} continuo mensual, donde barrera y probit se separan y la parte temporal se puede testear. Otros datos (por ejemplo, Freddie Mac) traen la fecha, pero no un \en{score} continuo mensual: no es un cambio gratis.
+
+% ============================================================
+\section{Preguntas que te pueden hacer}
+
+\begin{description}[style=nextline,leftmargin=0pt,itemsep=6pt]
+\item[``¿Qué es \Pdos? ¿No tiene ya la PD adentro?'']
+Probablemente sea un \en{score} de AMEX. Por eso no decimos que la barrera prediga mejor: traduce esa señal a una PD con lógica de opciones, igual que Merton traduce el precio de las acciones (que ya incluye la expectativa de quiebra) en una probabilidad. No es circular porque no la construimos nosotros con nuestros \en{defaults}.
+\item[``Entonces es un probit disfrazado.'']
+A 4 meses coincide con un probit, y lo decimos. Es un resultado: el modelo se reduce a un probit porque el movimiento es chico frente a la incertidumbre del borde. Aporta parámetros con significado, una respuesta para otros plazos y la explicación de por qué falla Merton de libro, como encontraron Bharath y Shumway (2008) para empresas.
+\item[``¿No inventaron volatilidad?'']
+En la barrera de libro sí, y por eso la descartamos. En la borrosa, $\sigma$ es la medida con el variograma y no se toca.
+\item[``El 93\,\% lo eligieron ustedes al fijar $\sigma$.'']
+Tenés razón en que el reparto exacto depende de $\sigma$. Pero $\sigma$ es medida, no elegida, y lo que sí se sostiene es que el movimiento real no alcanza: ponerlo todo en movimiento requiere 4.9 veces la volatilidad y falla a 10 meses.
+\item[``¿Cómo saben que es un browniano?'']
+El variograma: la varianza del cambio crece en línea recta con el plazo ($R^2=0.999$). Con cuatro limitaciones documentadas (volatilidad según nivel, saltos, posible memoria, tope en 1) que no cambian el ajuste a 4 meses.
+\item[``¿Cómo calibran una barrera que nunca ven?'']
+Por máxima verosimilitud sobre todos los clientes: se eligen el centro y el ancho de la franja de bordes que mejor reproducen el patrón de \en{default} por nivel. Igual que el probit de Bliss deduce la distribución de umbrales mirando cuántos mueren con cada dosis.
+\item[``¿Por qué no usaron la volatilidad de cada cliente?'']
+La probamos: con 13 datos se estima con mucho error y, como la fórmula divide por ella, desordena los clientes (AUC 0.840). Dentro de un mismo nivel, los más volátiles caen un poco más, pero el efecto es chico.
+\item[``¿Sirve para algo en un banco?'']
+No como herramienta lista: empata con un probit para la PD y pierde contra la matriz como alerta temprana. Su ventaja posible es la parsimonia (un parámetro), útil en carteras con pocos datos o umbrales que cambian, pero no está probada.
+\end{description}
+
+% ============================================================
+\section{Respuestas a ``Chequeá que entendiste''}
+\begin{description}[style=nextline,leftmargin=0pt,itemsep=4pt]
+\item[1.1] $10/(10+90\times20)=10/1810\approx0.55\text{\,\%}$.
+\item[1.2] Porque la etiqueta solo dice si cayó en los 4 meses, no en qué mes.
+\item[3.1] El más volátil: con la misma distancia, tiene más chances de que un mes le toque una caída grande que lo haga cruzar.
+\item[7.1] Sube al principio y después se aplana en un techo; no seguiría en línea recta.
+\item[7.2] Por el ruido de medición: suma una varianza constante a cualquier cambio, sin importar el plazo.
+\item[8.1] Que cada cliente tenga su propio borde: si los bordes están repartidos, en cualquier nivel hay clientes con el borde cerca. Es la barrera borrosa.
+\item[9.1] A la barrera de libro: con la volatilidad real aparece el escalón brusco y para ajustar hay que inflar $\sigma$.
+\item[13.1] Para que nadie (ni nosotros) pueda elegir el modelo o la regla después de ver qué gana: si no, siempre algo ``funciona'' por casualidad.
+\end{description}
+
+% ============================================================
+\section*{Glosario}
+\addcontentsline{toc}{section}{Glosario}
+\begin{description}[leftmargin=0pt,itemsep=1pt]
+\item[PD:] probabilidad de \en{default}.
+\item[AUC:] qué tan bien ordena un modelo (0.5 azar, 1 perfecto).
+\item[Calibración:] si las probabilidades coinciden con lo que pasa.
+\item[Browniano:] paseo al azar continuo; su varianza crece lineal con el tiempo.
+\item[Variograma:] varianza del cambio según el plazo; su forma revela el tipo de movimiento.
+\item[Barrera:] nivel que, si se toca, implica \en{default}.
+\item[Barrera borrosa:] barrera distinta y desconocida para cada cliente, $B\sim\mathcal{N}(B_0,s^2)$.
+\item[Máxima verosimilitud:] elegir los parámetros que mejor explican lo observado.
+\item[Matriz de transición:] probabilidades de pasar de un tramo de \en{score} a otro en un mes.
+\item[Pre-registro:] fijar por escrito y con fecha las reglas de un test antes de correrlo.
+\item[\en{Data snooping}:] probar variantes hasta que alguna gane por casualidad.
+\end{description}
+
+% ============================================================
+\section*{Referencias}
+\addcontentsline{toc}{section}{Referencias}
+\begin{list}{}{\leftmargin=1.2cm\itemindent=-1.2cm\itemsep=2pt}
+\item American Express. (2022). \textit{AMEX default prediction} [Conjunto de datos]. Kaggle.
+\item Bharath, S. T., y Shumway, T. (2008). Forecasting default with the Merton distance to default model. \textit{The Review of Financial Studies, 21}(3), 1339--1369.
+\item Black, F., y Cox, J. C. (1976). Valuing corporate securities: Some effects of bond indenture provisions. \textit{The Journal of Finance, 31}(2), 351--367.
+\item Bliss, C. I. (1934). The method of probits. \textit{Science, 79}(2037), 38--39.
+\item de Andrade, F. W. M., y Thomas, L. C. (2007). Structural models in consumer credit. \textit{European Journal of Operational Research, 183}(3), 1569--1581.
+\item Merton, R. C. (1974). On the pricing of corporate debt: The risk structure of interest rates. \textit{The Journal of Finance, 29}(2), 449--470.
+\end{list}
+
+\end{document}
