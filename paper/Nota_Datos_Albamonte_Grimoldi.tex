@@ -1,0 +1,65 @@
+% Nota sobre los datos (acompaña al paper). Compilar con: tectonic -X compile Nota_Datos_Albamonte_Grimoldi.tex
+\documentclass[12pt,a4paper]{article}
+\usepackage[a4paper,top=2cm,bottom=2cm,left=2.3cm,right=2.3cm]{geometry}
+\usepackage{amsmath}
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot]{babel}
+\usepackage{setspace}
+\setstretch{1.1}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\large\bfseries}{}{0em}{}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+\setlist{itemsep=1pt,topsep=3pt}
+\newcommand{\en}[1]{\textit{#1}}
+\pagestyle{empty}
+
+\begin{document}
+
+{\Large\bfseries Nota sobre los datos\par}
+\vspace{2pt}
+{El \en{default} como opción barrera · Riesgo de Crédito · Universidad de San Andrés\par}
+{Juan Cruz Albamonte (Legajo N.º 35358) y Máximo Grimoldi (Legajo N.º 35126)\par}
+
+\section{Qué datos se usaron}
+AMEX Default Prediction, publicado por American Express en Kaggle (2022):\\
+\url{https://www.kaggle.com/competitions/amex-default-prediction}
+\vspace{4pt}
+
+\noindent
+{\small
+\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Archivo & Tamaño & Contenido\\
+\midrule
+\texttt{train\_data.csv} & 6.7 GB comprimido & 5\,531\,451 resúmenes mensuales de 458\,913 clientes de tarjeta, de marzo de 2017 a marzo de 2018, con unas 190 variables anonimizadas\\
+\texttt{train\_labels.csv} & 29 MB & Una etiqueta por cliente: 1 si no pagó en los 120 días posteriores a su último resumen\\
+\bottomrule
+\end{tabularx}}
+\vspace{4pt}
+
+\noindent Se usan el identificador del cliente, la fecha del resumen, la variable $P_2$ (subyacente del modelo) y, en las pruebas de robustez, D\_48, D\_61 y B\_9.
+
+\section{Por qué no se adjuntan}
+Los datos se descargan aceptando las reglas de la competencia de Kaggle, que no permiten redistribuirlos a terceros que no las hayan aceptado. Por eso no se entregan ni están en el repositorio del trabajo.
+
+\section{Cómo obtenerlos y reproducir el trabajo}
+\begin{enumerate}
+\item Crear una cuenta en Kaggle y aceptar las reglas de la competencia (pestaña \en{Rules} del link anterior).
+\item Generar el \en{token} de la API (Kaggle $\rightarrow$ \en{Settings} $\rightarrow$ API $\rightarrow$ \en{Create New Token}) y guardarlo en \texttt{\textasciitilde/.kaggle/kaggle.json}.
+\item Desde la carpeta del repositorio, correr \texttt{analisis/00\_preparar\_datos.py}, que descarga los datos y los convierte a formato parquet, y después los \en{scripts} \texttt{01} a \texttt{08} en orden (comandos en el README). La limpieza se aplica al cargar los datos (anexo A del paper).
+\end{enumerate}
+
+\section{Qué sí se entrega}
+Todo lo que el análisis genera a partir de los datos, que es material propio y agregado: las tablas de resultados (CSV), las figuras, el resumen de cada \en{script} y el protocolo del análisis de alerta temprana, escrito antes de correrlo. Están en las carpetas \texttt{resultados/} y en \texttt{PROTOCOLO\_08.md} del repositorio.
+
+\section{Dos aspectos a tener en cuenta}
+\begin{itemize}
+\item \textbf{Muestra no representativa.} El archivo conserva a todos los clientes que cayeron en \en{default} y solo al 5\,\% de los que no. Todas las tasas y métricas se reponderan (peso 20 a los que no cayeron): el \en{default} real es 1.7\,\%, no el 25.9\,\% del archivo.
+\item \textbf{Variables anonimizadas.} AMEX no informa qué mide cada variable, solo su grupo (atraso, gasto, pago, saldo, riesgo). $P_2$ pertenece al grupo de pagos.
+\end{itemize}
+
+\end{document}
