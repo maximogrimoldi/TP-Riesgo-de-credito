@@ -183,7 +183,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--path); outl
         <p>Si es un paseo al azar, la varianza del cambio crece en línea recta con el plazo. Crece así: <span class="mono">R² 0,999</span>.</p>
         <div class="big">0,037 <small>por mes</small></div>
         <p>Es la volatilidad real de P_2, medida <b>sin mirar los defaults</b>.</p>
-        <p class="small">Matices: hay saltos (colas pesadas) y cerca del borde se mueve 1,5 veces más.</p>
+        <p class="small">Matices: hay saltos grandes más seguido de lo que esperaría una normal (<span class="mono">2,2 %</span> contra <span class="mono">0,27 %</span>), cerca del borde se mueve 1,5 veces más y la variable tiene techo en 1.</p>
       </div>
       <div class="viz"><div class="vizcap">Varianza del cambio de P_2 según el plazo (clientes de train, 13 resúmenes)</div><div id="ch-vario"></div></div>
     </div>
@@ -285,7 +285,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--path); outl
     <div class="cols">
       <div class="text">
         <p>El banco fija un umbral sobre el score y quiere saber quién lo va a cruzar en los próximos meses. Acá la barrera es <b>conocida</b>.</p>
-        <div class="verdict"><span class="tag">Veredicto pre-registrado</span>No útil: la matriz de transición predice mejor. Brier <span class="mono">1,07×</span> (regla ≤ 1,05) y <span class="mono">1,08×</span> al extrapolar.</div>
         <div class="take prom"><b>Lo más prometedor:</b> si se descuenta el ruido de medición, la barrera casi iguala a la matriz (<span class="mono">1,003×</span> y <span class="mono">1,018×</span>) con <b>un solo parámetro</b>, contra 100 a 150 de la matriz.</div>
         <p class="small">Era una variante secundaria y calibra peor: queda para confirmar con datos nuevos.</p>
       </div>
@@ -301,7 +300,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--path); outl
       <div class="row"><span class="n">02</span><div>Con un borde incierto <span class="hl">predice igual que un probit</span>, de forma robusta.</div></div>
       <div class="row"><span class="n">03</span><div>Aporta una lectura: a corto plazo el riesgo es <b>dónde está</b> cada cliente, no cuánto se mueve.</div></div>
       <div class="row"><span class="n">04</span><div>Como alerta temprana pierde contra la matriz de transición, pero sin ruido de medición <span class="hl">casi la iguala con un solo parámetro</span>.</div></div>
-      <p class="small mono" style="color:var(--muted);font-size:18px;margin:12px 0 0">Código, datos de resultados y protocolo: github.com/maximogrimoldi/TP-Riesgo-de-credito</p>
     </div>
   </section>
 </div>
