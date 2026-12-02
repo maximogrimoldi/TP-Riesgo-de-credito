@@ -148,7 +148,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--path); outl
       <div class="text">
         <p>La salud crediticia de un cliente se mueve al azar cada mes. Si toca la barrera antes del vencimiento, <span class="red">cae en default</span>.</p>
         <p>La probabilidad de tocarla es el precio, sin descuento, de una opción <b>digital down-and-in</b>.</p>
-        <div class="formula">P = 2·Φ( −d / σ√T )</div>
+        <div class="formula" style="display:grid;gap:2px">
+          <div>Valor = P·1 + (1−P)·0 = <b>P</b></div>
+          <div style="font-family:var(--font-body);font-size:16px;color:var(--muted)">paga 1 si toca la barrera, 0 si no</div>
+          <div>P = 2·Φ( −d / σ√T )</div>
+        </div>
         <div class="slider"><label for="sl-sig">volatilidad σ</label><input id="sl-sig" type="range" min="0.02" max="0.15" step="0.005" value="0.08"><output id="o-sig" class="mono">0,080</output></div>
         <div class="slider"><label for="sl-bar">barrera B</label><input id="sl-bar" type="range" min="0" max="0.4" step="0.01" value="0.2"><output id="o-bar" class="mono">0,20</output></div>
         <div class="counters">
